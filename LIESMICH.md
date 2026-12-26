@@ -18,9 +18,11 @@ Drei Beispiele liegen dabei:
 
 ## Stand
 
-Getestet auf einer VAX mit VMS 5.5-2H4 und DEC C: Der Bau läuft ohne Meldungen
-durch, beide Beispiele laufen mit Ton über SIDTERM. Die 20 Bilder je Sekunde
-hielt das Spiel in Fassung 1; Fassung 2 ändert nur Texte, Kommentare und Namen.
+Fassung 3 ist auf einer VAX mit VMS 5.5-2H4 und DEC C ohne Meldungen gebaut.
+Zwei Sitzungen haben dort über SIDTERM ein ganzes Gefecht Fog Fleet gespielt,
+beide unter demselben Benutzer und nur mit den Rechten `TMPMBX` und `NETMBX`.
+Zwei verschiedene Benutzer sind noch nicht erprobt. Die 20 Bilder je Sekunde
+hielt Jellyfish Alarm in Fassung 1.
 **Mit VAX C ist es noch nicht getestet**, auf Alpha ebenfalls nicht; die
 Bauprozedur sieht beides vor.
 

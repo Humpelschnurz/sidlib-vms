@@ -17,9 +17,11 @@ Three examples are included:
 
 ## Status
 
-Tested on a VAX with VMS 5.5-2H4 and DEC C: builds without messages, and both
-examples run with sound through SIDTERM. The game kept its 20 frames per second
-in version 1; version 2 changes only texts, comments and names. **VAX C has not
+Version 3 was built on a VAX with VMS 5.5-2H4 and DEC C without messages, and
+two sessions played a whole battle of Fog Fleet there through SIDTERM, both
+under the same user name with only `TMPMBX` and `NETMBX`. Two different users
+have not been tried yet. Jellyfish Alarm kept its 20 frames per second in
+version 1. **VAX C has not
 been tested yet**, neither has Alpha; the build procedure contains a branch for
 both.
 
