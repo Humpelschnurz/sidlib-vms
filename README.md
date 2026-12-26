@@ -18,8 +18,8 @@ Four examples are included:
 
 ## Status
 
-Version 4 was built on a VAX with VMS 5.5-2H4 and DEC C without messages. Two
-sessions played whole battles of Fog Fleet through SIDTERM with only `TMPMBX`
+Version 5 was built on a VAX with VMS 5.5-2H4 and DEC C without messages. Two
+sessions played Fog Fleet and Sinking Pearls through SIDTERM with only `TMPMBX`
 and `NETMBX`: on one node, and over DECnet between that VAX and a simulated one
 (SIMH) with OpenVMS 7.3. The programs built on 5.5-2H4 ran on 7.3 unchanged. Two
 different users on one node have not been tried yet. Jellyfish Alarm kept its 20
