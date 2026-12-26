@@ -8,6 +8,7 @@
 
 /* Pass this to pr_init, a different number for every game: 1 to 50 */
 #define PR_FOGFLEET 1
+#define PR_PEARLS   2
 
 #define PR_TEXT 100             /* longest message, including the 0 */
 

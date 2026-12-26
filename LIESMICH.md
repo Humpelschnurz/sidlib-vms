@@ -5,13 +5,15 @@ Eine kleine C-Bibliothek für Programme unter VAX/VMS, die im DECnet-Terminal
 Bildschirm, Tasten, Takt und Ton des SID 6581. Der Ton geht als unsichtbare
 Steuerfolge durch die Terminalleitung, der PC spielt ihn ab.
 
-Drei Beispiele liegen dabei:
+Vier Beispiele liegen dabei:
 
 - **Jellyfish Alarm** (Quallenalarm), ein Reaktionsspiel mit 20 Bildern je Sekunde:
   Weltraumquallen treiben auf das Riff zu.
 - **Fog Fleet** (Nebelflotte), das alte Spiel mit Papier und Bleistift für
   zwei: Jeder sitzt an einem Terminal derselben VAX und sucht die Flotte des
   anderen im Nebel. Über DECnet geht das auch zwischen zwei Knoten.
+- **Sinking Pearls** (Sinkende Perlen), vier in einer Reihe für zwei, mit derselben
+  Verbindung.
 - **ORGAN**, das kleinste Beispiel: die Tastatur als Orgel.
 
 [English version](README.md)
@@ -33,12 +35,13 @@ mit 9600 Baud ist das zu viel.
 
 ## Installieren unter VMS
 
-[`SIDLIB_4.COM`](SIDLIB_4.COM) als Textdatei auf die VAX kopieren. Die Datei
+[`SIDLIB_5.COM`](SIDLIB_5.COM) als Textdatei auf die VAX kopieren. Die Datei
 enthält alle Quellen, prüft sich selbst auf Übertragungsfehler und baut dann:
 
-    $ @SIDLIB_4             ! wahlweise mit VAXC oder DECC dahinter
+    $ @SIDLIB_5             ! wahlweise mit VAXC oder DECC dahinter
     $ RUN JELLYFISH
     $ RUN FOGFLEET          ! zu zweit, jeder an einem Terminal
+    $ RUN PEARLS            ! ebenso
     $ RUN ORGAN
 
 Später neu bauen: `@SIDBUILD`
@@ -51,9 +54,10 @@ auf der VAX an, dazu die englische Fassung `SIDLIB.TXT`.
 
 ## Aus den Quellen
 
-- `python3 mkinstall.py 5` erzeugt `SIDLIB_5.COM` aus den Quellen.
+- `python3 mkinstall.py 6` erzeugt `SIDLIB_6.COM` aus den Quellen.
 - `make` baut die Beispiele zum Testen unter Linux.
-- `tests/duel.py` lässt zwei Spieler unter Linux gegeneinander antreten.
+- `tests/duel.py` und `tests/dive.py` lassen zwei Spieler unter Linux gegeneinander
+  antreten.
 - `tests/bot.py` spielt das Spiel unter Linux in einem Pseudoterminal,
   `tests/tempo.c` misst die Bilder je Sekunde, auch unter VMS.
 

@@ -1,9 +1,9 @@
-$! SIDLIB_4.COM - C library for SIDTERM, Jellyfish Alarm and Fog Fleet
+$! SIDLIB_5.COM - C library for SIDTERM, and three games
 $! Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
-$!   @SIDLIB_4 [VAXC|DECC]
+$!   @SIDLIB_5 [VAXC|DECC]
 $ ON WARNING THEN GOTO INST_ABORT
-$ L_WANT = 004002
-$ C_WANT = 110118
+$ L_WANT = 004532
+$ C_WANT = 124837
 $!
 $! First check that this file arrived complete
 $ WRITE SYS$OUTPUT "Checking this file ..."
@@ -31,14 +31,15 @@ $INST_CREATE:
 $ WRITE SYS$OUTPUT "SIDLIB.TXT"
 $ CREATE SIDLIB.TXT
 $ DECK/DOLLARS="$$END$$"
-SIDLIB 4 - screen, keys and SID sound for C programs running in SIDTERM
+SIDLIB 5 - screen, keys and SID sound for C programs running in SIDTERM
 ======================================================================
 Deutsche Anleitung: LIESMICH.TXT
 
 INSTALLING
-  $ @SIDLIB_4               checks the file, creates the sources, builds
+  $ @SIDLIB_5               checks the file, creates the sources, builds
   $ RUN JELLYFISH           the game Jellyfish Alarm
   $ RUN FOGFLEET            the game Fog Fleet for two players
+  $ RUN PEARLS              the game Sinking Pearls for two players
   $ RUN ORGAN               a small example, an organ
   To build again: @SIDBUILD, add VAXC or DECC to choose the compiler.
 
@@ -148,7 +149,15 @@ FOG FLEET
   If somebody installs FOGFLEET.EXE for all users: read and execute access
   to the file is enough, the game writes no files.
 
-FOG FLEET BETWEEN TWO NODES (DECnet)
+SINKING PEARLS
+  Two divers take turns dropping pearls between the kelp. Whoever first gets
+  four in a row wins: across, down or diagonal. Starting, joining and
+  playing between two nodes work exactly as in Fog Fleet, with RUN PEARLS.
+  Left/right arrow or 1-7 choose a lane, SPACE or arrow down drops,
+  R repaint, Q quit, N another game at the end. The guest has the white
+  pearls and begins, after that the loser of the last game.
+
+FOG FLEET AND SINKING PEARLS BETWEEN TWO NODES (DECnet)
   One player opens a game as usual. The other one, on another node,
   presses N and enters node, user and password for the node of the game.
   The list then shows the games there. No privilege except NETMBX.
@@ -182,6 +191,8 @@ TWO PLAYERS IN YOUR OWN PROGRAMS (pairlib.h, also in SIDLIB.OLB)
   pr_close()           ends the connection
   pr_where()           number of your own game
   pr_error()           why pr_open or pr_join failed
+  LOBBY.H has the start screen of both games: lb_start(number, program)
+  opens it, lb_run(draw, &opened) returns 1 when the second player is there.
 
 LICENSE
   MIT License
@@ -209,14 +220,15 @@ $$END$$
 $ WRITE SYS$OUTPUT "LIESMICH.TXT"
 $ CREATE LIESMICH.TXT
 $ DECK/DOLLARS="$$END$$"
-SIDLIB 4 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+SIDLIB 5 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
 ====================================================================
 English manual: SIDLIB.TXT
 
 INSTALLIEREN
-  $ @SIDLIB_4               prueft die Datei, legt die Quellen an, baut
+  $ @SIDLIB_5               prueft die Datei, legt die Quellen an, baut
   $ RUN JELLYFISH           das Spiel Jellyfish Alarm (Quallenalarm)
   $ RUN FOGFLEET            das Spiel Fog Fleet (Nebelflotte) zu zweit
+  $ RUN PEARLS              Sinking Pearls (Sinkende Perlen) zu zweit
   $ RUN ORGAN               kleines Beispiel, eine Orgel
   Neu bauen: @SIDBUILD, wahlweise mit VAXC oder DECC dahinter.
 
@@ -330,7 +342,16 @@ FOG FLEET (NEBELFLOTTE)
   Soll FOGFLEET.EXE fuer alle Benutzer bereitliegen, genuegt das Recht zum
   Lesen und Ausfuehren; das Spiel legt keine Dateien an.
 
-FOG FLEET ZWISCHEN ZWEI KNOTEN (DECnet)
+SINKING PEARLS (SINKENDE PERLEN)
+  Zwei Taucher lassen abwechselnd Perlen zwischen den Tang sinken. Wer
+  zuerst vier in einer Reihe hat, gewinnt: waagerecht, senkrecht oder
+  schraeg. Eroeffnen, Einsteigen und das Spiel zwischen zwei Knoten gehen
+  genau wie bei Fog Fleet, nur mit RUN PEARLS.
+  Pfeil links/rechts oder 1-7 waehlt die Bahn, Leertaste oder Pfeil runter
+  laesst fallen, R malt neu, Q Ende, N am Schluss ein neues Spiel. Der Gast
+  hat die weissen Perlen und beginnt, danach der Verlierer des letzten.
+
+FOG FLEET UND SINKING PEARLS ZWISCHEN ZWEI KNOTEN (DECnet)
   Einer eroeffnet wie gewohnt. Der andere drueckt auf seinem Knoten N und
   gibt Knoten, Benutzer und Passwort fuer den Knoten des Spiels ein. Die
   Liste zeigt dann die Spiele dort. An Rechten genuegt NETMBX.
@@ -364,6 +385,8 @@ ZWEI SPIELER IN EIGENEN PROGRAMMEN (pairlib.h, auch in SIDLIB.OLB)
   pr_close()           beendet die Verbindung
   pr_where()           Nummer des eigenen Spiels
   pr_error()           warum pr_open oder pr_join misslang
+  LOBBY.H enthaelt das Startmenue beider Spiele: lb_start(nummer, programm)
+  oeffnet es, lb_run(malen, &opened) liefert 1, sobald der zweite da ist.
 
 LIZENZ
   MIT License, Copyright (c) 2026 Humpelschnurz.
@@ -1192,6 +1215,7 @@ $ DECK/DOLLARS="$$END$$"
 
 /* Pass this to pr_init, a different number for every game: 1 to 50 */
 #define PR_FOGFLEET 1
+#define PR_PEARLS   2
 
 #define PR_TEXT 100             /* longest message, including the 0 */
 
@@ -2133,6 +2157,240 @@ char *ln_error(void)
     return error;
 }
 $$END$$
+$ WRITE SYS$OUTPUT "LOBBY.H"
+$ CREATE LOBBY.H
+$ DECK/DOLLARS="$$END$$"
+/*
+ * LOBBY.H - start screen for games with two players: open a game, find
+ * one, join it. Needs SIDLIB and PAIRLIB.
+ *
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
+ */
+#ifndef LOBBY_H
+#define LOBBY_H
+
+#define LB_NAME 12              /* longest name of a player */
+
+/* Opens the screen, result as from st_open. program = name to RUN */
+int   lb_start(int game, char *program);
+/* draw must begin with st_clear and use the lines 0 to 8. 1 = a second
+   player is there, 0 = quit. *opened = 1 if this side opened the game */
+int   lb_run(void (*draw)(int tick), int *opened);
+char *lb_name(void);            /* user name of this player */
+void  lb_middle(int y, char *text, int attr);
+
+#endif
+$$END$$
+$ WRITE SYS$OUTPUT "LOBBY.C"
+$ CREATE LOBBY.C
+$ DECK/DOLLARS="$$END$$"
+/*
+ * LOBBY.C - start screen for games with two players
+ *
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "sidlib.h"
+#include "pairlib.h"
+#include "lobby.h"
+
+static int mode;                /* result of st_open */
+static int tick = 0;
+static char *program = "";
+static char node[8];            /* where we look for games, "" = here */
+static char note[81];
+
+int lb_start(int game, char *prog)
+{
+    program = prog;
+    mode = st_open();
+    if (mode == ST_NOTERM)
+        printf("%s needs a terminal.\n", program);
+    else
+        pr_init(game);
+    return mode;
+}
+
+char *lb_name(void)
+{
+    static char name[LB_NAME + 1];
+    char *s;
+    int i;
+
+    s = getenv("USER");
+    if (s == NULL || *s == 0)
+        s = "PLAYER";
+    for (i = 0; i < LB_NAME && s[i]; i++)
+        name[i] = s[i];
+    name[i] = 0;
+    return name;
+}
+
+void lb_middle(int y, char *s, int attr)
+{
+    st_put((ST_COLS - (int)strlen(s)) / 2, y, s, attr);
+}
+
+/* One line of input at line y. 0 = given up with ESC or CTRL/C */
+static int input(int y, char *label, char *text, int max, int hidden)
+{
+    char buf[80];
+    int c, n;
+
+    text[0] = 0;
+    for (n = 0; ; ) {
+        for (c = 0; c < n; c++)
+            buf[c] = hidden ? '*' : text[c];
+        strcpy(buf + n, "_                                ");
+        st_put(20, y, label, ST_WHITE | ST_BOLD);
+        st_put(32, y, buf, ST_YELLOW | ST_BOLD);
+        st_show();
+        st_frame(50);
+        while ((c = st_key()) != ST_NOKEY) {
+            if (c == 13) {
+                st_put(32 + n, y, " ", 0);
+                return 1;
+            }
+            if (c == 27)
+                return 0;
+            if ((c == 127 || c == 8) && n > 0)
+                n--;
+            else if (c > ' ' && c < 127 && n < max)
+                text[n++] = (char)c;
+            text[n] = 0;
+        }
+        if (st_break())
+            return 0;
+    }
+}
+
+/* Look for games on another node; the own one if nothing is entered */
+static void choose_node(void (*draw)(int tick))
+{
+    char user[33], password[33];
+
+    node[0] = user[0] = password[0] = 0;
+    draw(tick);
+    lb_middle(10, "Join a game on another node", ST_WHITE | ST_BOLD);
+    lb_middle(17, "Leave the user empty if PAIRNET is an object there",
+           ST_WHITE);
+    lb_middle(18, "or if you have a proxy account", ST_WHITE);
+    lb_middle(22, "RETURN next   ESC back", ST_WHITE);
+    if (input(12, "Node:", node, 6, 0) && node[0] &&
+        input(13, "User:", user, 12, 0) &&
+        (user[0] == 0 || input(14, "Password:", password, 31, 1))) {
+        lb_middle(20, "Connecting ...", ST_YELLOW | ST_BOLD);
+        st_show();
+        if (pr_node(node, user, password)) {
+            note[0] = 0;
+        } else {
+            strcpy(note, pr_error());
+            node[0] = 0;
+        }
+    } else {
+        node[0] = 0;
+        (void)pr_node("", "", "");
+    }
+    memset(password, 0, sizeof(password));
+}
+
+/* 1 = connected */
+int lb_run(void (*draw)(int tick), int *opened)
+{
+    struct pr_game list[9];
+    char buf[120], text[PR_TEXT];
+    long next;
+    int games, c, i;
+
+    games = 0;
+    next = 0;
+    text[0] = 0;
+    note[0] = 0;
+    node[0] = 0;
+    *opened = 0;
+    for (;;) {
+        /* A message would be too early here, but this drives the state */
+        i = pr_state();
+        if (i == PR_WAITING || i == PR_JOINING)
+            (void)pr_recv(text);
+        i = pr_state();
+        if (i == PR_LINKED)
+            return 1;
+        if (i == PR_LOST) {
+            strcpy(note, *pr_error() ? pr_error() :
+                   "Somebody else was faster, or nobody answered.");
+            pr_close();
+            node[0] = 0;
+            games = 0;
+        }
+        if (i == PR_NONE && st_ms() >= next) {
+            games = pr_list(list, 9);
+            next = st_ms() + 2000;
+        }
+        draw(tick);
+        if (i == PR_WAITING) {
+            sprintf(buf, "Your game is open, number %s", pr_where());
+            lb_middle(12, buf, ST_YELLOW | ST_BOLD);
+            sprintf(buf, "Waiting for the second player: RUN %.20s at "
+                    "another terminal", program);
+            lb_middle(14, buf, ST_WHITE);
+            lb_middle(22, "Q back", ST_WHITE);
+        } else if (i == PR_JOINING) {
+            lb_middle(12, "Connecting ...", ST_YELLOW | ST_BOLD);
+        } else {
+            sprintf(buf, "%s%s%s", games ? "Open games" :
+                    "There is no open game yet", node[0] ? " on node " : "",
+                    node);
+            lb_middle(10, buf, ST_WHITE | ST_BOLD);
+            for (c = 0; c < games; c++) {
+                sprintf(buf, "%d   %-12.12s  (number %s)", c + 1,
+                        list[c].who, list[c].where);
+                st_put(26, 11 + c, buf, ST_GREEN | ST_BOLD);
+            }
+            lb_middle(21, note, ST_RED | ST_BOLD);
+            lb_middle(22, games ?
+                   "O open a new game   1-9 join   N other node   Q quit" :
+                   "O open a new game   N other node   Q quit",
+                   ST_YELLOW | ST_BOLD);
+            if (mode != ST_SOUND)
+                lb_middle(23, "(no sound: this terminal is not SIDTERM)",
+                       ST_BLUE);
+        }
+        st_show();
+        st_frame(50);
+        tick++;
+        while ((c = st_key()) != ST_NOKEY) {
+            if (c == 'r' || c == 'R')
+                st_redraw();
+            if (i == PR_WAITING || i == PR_JOINING) {
+                if (c == 'q' || c == 'Q')
+                    pr_close();
+            } else if (c == 'q' || c == 'Q') {
+                return 0;
+            } else if (c == 'n' || c == 'N') {
+                choose_node(draw);
+                games = 0;
+            } else if (c == 'o' || c == 'O') {
+                node[0] = 0;
+                *opened = pr_open();
+                strcpy(note, *opened ? "" : pr_error());
+            } else if (c >= '1' && c < '1' + games) {
+                *opened = 0;
+                strcpy(note, pr_join(list[c - '1'].where) ? "" :
+                       pr_error());
+            } else {
+                continue;
+            }
+            next = 0;
+            break;
+        }
+        if (st_break())
+            return 0;
+    }
+}
+$$END$$
 $ WRITE SYS$OUTPUT "JELLYFISH.C"
 $ CREATE JELLYFISH.C
 $ DECK/DOLLARS="$$END$$"
@@ -2792,11 +3050,12 @@ $ DECK/DOLLARS="$$END$$"
 #include <ctype.h>
 #include "sidlib.h"
 #include "pairlib.h"
+#include "lobby.h"
 
 #define FRAME   50              /* ms */
 #define SIZE    10              /* squares per side */
 #define SHIPS   7
-#define NAME    12
+#define NAME    LB_NAME
 #define FLIGHT  14              /* frames until a shell arrives */
 #define BURST   12              /* frames of splash or explosion */
 #define GRID_Y  5               /* screen line of the first row */
@@ -2821,15 +3080,13 @@ static int lengths[SHIPS] = { 5, 4, 3, 3, 2, 2, 2 };
 static struct ship own[SHIPS], foe[SHIPS];
 static int own_map[SIZE][SIZE], foe_map[SIZE][SIZE];
 
-static int phase, my_turn, cur_x, cur_y, tick;
+static int phase, my_turn, cur_x, cur_y, frames;
 static int placing, down;       /* ship being placed and its direction */
 static int foe_ready, foe_again, again, guest, rounds;
 static int wins, losses, won;
 static int side, shot_x, shot_y, flight, burst, asked, result;
 static int asking;              /* 1 = "really leave?" */
 static char me[NAME + 1], other[NAME + 1], note[81];
-static char node[8];            /* where we look for games, "" = here */
-static int sound;
 static int leave = 0;           /* 1 = end the program */
 
 /* ---- Sounds ---- */
@@ -2885,11 +3142,6 @@ static int dice(int n)          /* 0 to n-1 */
 {
     seed = (seed * 171L + 11213L) % 53125L;
     return (int)(seed * n / 53125L);
-}
-
-static void middle(int y, char *s, int attr)
-{
-    st_put((ST_COLS - (int)strlen(s)) / 2, y, s, attr);
 }
 
 /* Name of a square, such as C7 */
@@ -3127,14 +3379,14 @@ static void draw_all(void)
         help = "SPACE start   U undo   A another arrangement   Q quit";
     } else if (phase == READY) {
         sprintf(buf, "Waiting for the fleet of %s%s", other,
-                dots[tick / 10 & 3]);
+                dots[frames / 10 & 3]);
         help = "Q quit";
     } else if (phase == BATTLE && my_turn) {
         strcpy(buf, asked || burst > 0 ? "Fire!" : "YOUR TURN");
         help = "Arrows or a square such as C7 aim   SPACE fires   "
                "R repaint   Q quit";
     } else if (phase == BATTLE) {
-        sprintf(buf, "%s is aiming%s", other, dots[tick / 10 & 3]);
+        sprintf(buf, "%s is aiming%s", other, dots[frames / 10 & 3]);
         attr = ST_WHITE;
         help = "R repaint   Q quit";
     } else if (phase == OVER) {
@@ -3144,9 +3396,9 @@ static void draw_all(void)
         help = again ? "Waiting for the answer   Q quit" :
                "N new battle   Q quit";
     }
-    middle(18, buf, attr);
-    middle(20, note, ST_WHITE);
-    middle(22, help, ST_WHITE);
+    lb_middle(18, buf, attr);
+    lb_middle(20, note, ST_WHITE);
+    lb_middle(22, help, ST_WHITE);
 }
 
 /* ---- Course of the game ---- */
@@ -3376,7 +3628,7 @@ static void step(void)
     char buf[PR_TEXT];
     int i;
 
-    tick++;
+    frames++;
     if (flight > 0) {
         if (--flight == 0 && side == 0) {
             i = ship_at(own, shot_x, shot_y);
@@ -3512,19 +3764,19 @@ static void play(int opened)
     sprintf(note, "%s has left.", other);
     asking = 0;
     draw_all();
-    middle(18, "      THE OTHER FLEET HAS LEFT - PRESS SPACE      ",
+    lb_middle(18, "      THE OTHER FLEET HAS LEFT - PRESS SPACE      ",
            ST_REVERSE);
-    middle(20, "                                                  ", 0);
-    middle(22, "                                                  "
+    lb_middle(20, "                                                  ", 0);
+    lb_middle(22, "                                                  "
            "                    ", 0);
     st_show();
     while ((c = st_key()) != ' ' && c != 'q' && c != 'Q' && !st_break())
         st_frame(FRAME);
 }
 
-/* ---- Lobby: open a game or join one ---- */
+/* ---- Start ---- */
 
-static void draw_title(void)
+static void draw_title(int tick)
 {
     static char *ship[] = {
         "        |    |        ",
@@ -3535,8 +3787,8 @@ static void draw_title(void)
     int i, x, y;
 
     st_clear();
-    middle(1, "F O G   F L E E T", ST_CYAN | ST_BOLD);
-    middle(2, "Two fleets search for each other in the fog", ST_WHITE);
+    lb_middle(1, "F O G   F L E E T", ST_CYAN | ST_BOLD);
+    lb_middle(2, "Two fleets search for each other in the fog", ST_WHITE);
     for (i = 0; i < 5; i++)
         st_put(29, 4 + i, ship[i], ST_WHITE | ST_BOLD);
     /* Banks of fog drift past */
@@ -3547,184 +3799,459 @@ static void draw_title(void)
         }
 }
 
-/* One line of input at x, y. 0 = given up with ESC or CTRL/C */
-static int input(int y, char *label, char *text, int max, int hidden)
+int main(void)
 {
-    char buf[80];
-    int c, n;
+    int opened;
 
-    text[0] = 0;
-    for (n = 0; ; ) {
-        for (c = 0; c < n; c++)
-            buf[c] = hidden ? '*' : text[c];
-        strcpy(buf + n, "_                                ");
-        st_put(20, y, label, ST_WHITE | ST_BOLD);
-        st_put(32, y, buf, ST_YELLOW | ST_BOLD);
-        st_show();
-        st_frame(FRAME);
-        while ((c = st_key()) != ST_NOKEY) {
-            if (c == 13) {
-                st_put(32 + n, y, " ", 0);
-                return 1;
-            }
-            if (c == 27)
-                return 0;
-            if ((c == 127 || c == 8) && n > 0)
-                n--;
-            else if (c > ' ' && c < 127 && n < max)
-                text[n++] = (char)c;
-            text[n] = 0;
-        }
-        if (st_break())
-            return 0;
+    if (lb_start(PR_FOGFLEET, "FOGFLEET") == ST_NOTERM)
+        return 1;
+    strcpy(me, lb_name());
+    while (!leave && lb_run(draw_title, &opened)) {
+        /* Both players may have started in the same moment */
+        seed = (st_ms() + atoi(pr_where()) * 7919L) % 53125L;
+        play(opened);
+        pr_close();
+        sid_quiet();
     }
+    pr_close();
+    st_close();
+    return 1;                   /* 1 means success on VMS */
+}
+$$END$$
+$ WRITE SYS$OUTPUT "PEARLS.C"
+$ CREATE PEARLS.C
+$ DECK/DOLLARS="$$END$$"
+/*
+ * PEARLS.C - Sinking Pearls: two divers drop pearls between the kelp.
+ * Whoever gets four of them in a row wins. For two players at two
+ * terminals, uses SIDLIB, PAIRLIB and LOBBY.
+ *
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
+ */
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+#include "sidlib.h"
+#include "pairlib.h"
+#include "lobby.h"
+
+#define FRAME   50              /* ms */
+#define COLS    7
+#define ROWS    6
+#define WIDE    6               /* screen columns per lane */
+#define LEFT    4               /* screen column of the first lane */
+#define TOP     5               /* screen line of the highest pearl */
+#define BED     (TOP + 2 * ROWS)        /* line of the sea bed */
+#define SIDE    52              /* screen column of the text */
+
+/* Phases */
+#define PLAYING 1
+#define OVER    2
+
+#define EMPTY   0
+#define MINE    1
+#define THEIRS  2
+
+static int lane[COLS][ROWS];    /* row 0 lies on the sea bed */
+static int win_x[4], win_y[4];
+static int phase, my_turn, cur, frames, dropped;
+static int fall_x, fall_y, fall_to, fall_who;   /* fall_who 0 = none */
+static int white;               /* 1 = we have the white pearls */
+static int guest, starter, again, foe_again, asking;
+static int wins, losses, draws, result;
+static char other[LB_NAME + 1], note[81];
+static int leave = 0;
+
+/* ---- Sounds ---- */
+
+static struct sid_step snd_fall[] = {
+    { 600, 880, 330, SID_TRIANGLE }, { 0, 0, 0, 0 } };
+static struct sid_step snd_plop[] = {
+    { 40, 180, 520, SID_TRIANGLE }, { 50, 520, 240, SID_TRIANGLE },
+    { 0, 0, 0, 0 } };
+static struct sid_step snd_sand[] = {
+    { 70, 900, 300, SID_NOISE }, { 0, 0, 0, 0 } };
+static struct sid_step snd_turn[] = {
+    { 80, 1175, 0, SID_TRIANGLE }, { 140, 1568, 0, SID_TRIANGLE },
+    { 0, 0, 0, 0 } };
+static struct sid_step snd_no[] = {
+    { 110, 98, 0, SID_PULSE }, { 0, 0, 0, 0 } };
+static struct sid_step snd_start[] = {
+    { 120, 523, 0, SID_TRIANGLE }, { 120, 784, 0, SID_TRIANGLE },
+    { 120, 659, 0, SID_TRIANGLE }, { 300, 988, 0, SID_TRIANGLE },
+    { 0, 0, 0, 0 } };
+/* One bell for each of the four pearls */
+static struct sid_step snd_won[] = {
+    { 200, 659, 0, SID_TRIANGLE }, { 200, 784, 0, SID_TRIANGLE },
+    { 200, 988, 0, SID_TRIANGLE }, { 700, 1319, 0, SID_TRIANGLE },
+    { 0, 0, 0, 0 } };
+static struct sid_step snd_lost[] = {
+    { 200, 494, 0, SID_TRIANGLE }, { 200, 440, 0, SID_TRIANGLE },
+    { 200, 370, 0, SID_TRIANGLE }, { 700, 247, 185, SID_TRIANGLE },
+    { 0, 0, 0, 0 } };
+
+/* Voice 1: signals, voice 2: falling pearl, voice 3: landing */
+static void sound_setup(void)
+{
+    sid_quiet();
+    sid_volume(13);
+    sid_pulse(1, 1800);
+    sid_env(1, 0, 9, 4, 9);
+    sid_env(2, 2, 5, 7, 6);
+    sid_env(3, 0, 7, 6, 7);
 }
 
-/* Look for games on another node; the own one if nothing is entered */
-static void choose_node(void)
-{
-    char user[33], password[33];
+/* ---- Rules ---- */
 
-    node[0] = user[0] = password[0] = 0;
-    draw_title();
-    middle(10, "Join a game on another node", ST_WHITE | ST_BOLD);
-    middle(17, "Leave the user empty if PAIRNET is an object there",
-           ST_WHITE);
-    middle(18, "or if you have a proxy account", ST_WHITE);
-    middle(22, "RETURN next   ESC back", ST_WHITE);
-    if (input(12, "Node:", node, 6, 0) && node[0] &&
-        input(13, "User:", user, 12, 0) &&
-        (user[0] == 0 || input(14, "Password:", password, 31, 1))) {
-        middle(20, "Connecting ...", ST_YELLOW | ST_BOLD);
-        st_show();
-        if (pr_node(node, user, password)) {
-            note[0] = 0;
-        } else {
-            strcpy(note, pr_error());
-            node[0] = 0;
-        }
-    } else {
-        node[0] = 0;
-        (void)pr_node("", "", "");
-    }
-    memset(password, 0, sizeof(password));
+/* Free row of a lane, ROWS = full */
+static int free_row(int x)
+{
+    int y;
+
+    for (y = 0; y < ROWS && lane[x][y] != EMPTY; y++)
+        ;
+    return y;
 }
 
-/* 1 = connected */
-static int lobby(int *opened)
+/* Four in a row through x, y? Remembers them for the screen */
+static int four(int x, int y)
 {
-    struct pr_game list[9];
-    char buf[120], text[PR_TEXT];
-    long next;
-    int games, c, i;
+    static int dx[] = { 1, 0, 1, 1 }, dy[] = { 0, 1, 1, -1 };
+    int d, n, i, j, who;
 
-    games = 0;
-    next = 0;
-    text[0] = 0;
-    note[0] = 0;
-    node[0] = 0;
-    *opened = 0;
-    for (;;) {
-        /* A message would be too early here, but this drives the state */
-        i = pr_state();
-        if (i == PR_WAITING || i == PR_JOINING)
-            (void)pr_recv(text);
-        i = pr_state();
-        if (i == PR_LINKED)
+    who = lane[x][y];
+    for (d = 0; d < 4; d++) {
+        i = x;
+        j = y;
+        while (i >= 0 && i < COLS && j >= 0 && j < ROWS &&
+               lane[i][j] == who) {
+            i -= dx[d];
+            j -= dy[d];
+        }
+        for (n = 0; n < 4; n++) {
+            i += dx[d];
+            j += dy[d];
+            if (i >= COLS || j >= ROWS || j < 0 || lane[i][j] != who)
+                break;
+            win_x[n] = i;
+            win_y[n] = j;
+        }
+        if (n == 4)
             return 1;
-        if (i == PR_LOST) {
-            strcpy(note, *pr_error() ? pr_error() :
-                   "Somebody else was faster, or nobody answered.");
-            pr_close();
-            node[0] = 0;
-            games = 0;
+    }
+    return 0;
+}
+
+/* ---- Drawing ---- */
+
+static void draw_pearl(int x, int y, int is_white, int blink)
+{
+    int attr;
+
+    attr = is_white ? ST_WHITE | ST_BOLD : ST_MAGENTA | ST_BOLD;
+    if (blink && frames / 6 % 2)
+        attr |= ST_REVERSE;
+    st_put(x, y, is_white ? "/~~\\" : "/##\\", attr);
+    st_put(x, y + 1, is_white ? "\\__/" : "\\##/", attr);
+}
+
+static void draw_sea(void)
+{
+    static char *weed[] = { ")", "(" };
+    int x, y;
+
+    for (x = 0; x <= COLS; x++)
+        for (y = TOP; y < BED; y++)
+            st_put(LEFT + x * WIDE, y, weed[(y + x + frames / 20) & 1],
+                   ST_GREEN);
+    /* a = checkerboard */
+    for (x = 0; x <= COLS * WIDE; x++)
+        st_put(LEFT + x, BED, "a", ST_YELLOW | ST_GRAPH);
+}
+
+static void draw_all(void)
+{
+    static char *dots[] = { "", " .", " . .", " . . ." };
+    char buf[120], *help;
+    int x, y, i, n, attr;
+
+    st_clear();
+    st_put(2, 0, "S I N K I N G   P E A R L S", ST_CYAN | ST_BOLD);
+    draw_sea();
+    for (x = 0; x < COLS; x++) {
+        sprintf(buf, "%d", x + 1);
+        st_put(LEFT + 3 + x * WIDE, BED + 1, buf,
+               x == cur ? ST_WHITE | ST_BOLD : ST_WHITE);
+        for (y = 0; y < ROWS; y++) {
+            if (lane[x][y] == EMPTY)
+                continue;
+            n = 0;
+            for (i = 0; i < 4; i++)
+                n |= phase == OVER && result != 0 && win_x[i] == x &&
+                     win_y[i] == y;
+            draw_pearl(LEFT + 1 + x * WIDE, BED - 2 - 2 * y,
+                       (lane[x][y] == MINE) == white, n);
         }
-        if (i == PR_NONE && st_ms() >= next) {
-            games = pr_list(list, 9);
-            next = st_ms() + 2000;
-        }
-        draw_title();
-        if (i == PR_WAITING) {
-            sprintf(buf, "Your game is open, number %s", pr_where());
-            middle(12, buf, ST_YELLOW | ST_BOLD);
-            middle(14, "Waiting for the second player: RUN FOGFLEET at "
-                   "another terminal", ST_WHITE);
-            middle(22, "Q back", ST_WHITE);
-        } else if (i == PR_JOINING) {
-            middle(12, "Connecting ...", ST_YELLOW | ST_BOLD);
-        } else {
-            sprintf(buf, "%s%s%s", games ? "Open games" :
-                    "There is no open game yet", node[0] ? " on node " : "",
-                    node);
-            middle(10, buf, ST_WHITE | ST_BOLD);
-            for (c = 0; c < games; c++) {
-                sprintf(buf, "%d   %-12.12s  (number %s)", c + 1,
-                        list[c].who, list[c].where);
-                st_put(26, 11 + c, buf, ST_GREEN | ST_BOLD);
-            }
-            middle(21, note, ST_RED | ST_BOLD);
-            middle(22, games ?
-                   "O open a new game   1-9 join   N other node   Q quit" :
-                   "O open a new game   N other node   Q quit",
-                   ST_YELLOW | ST_BOLD);
-            if (!sound)
-                middle(23, "(no sound: this terminal is not SIDTERM)",
-                       ST_BLUE);
-        }
+    }
+    if (fall_who)
+        draw_pearl(LEFT + 1 + fall_x * WIDE, fall_y,
+                   (fall_who == MINE) == white, 0);
+    else if (phase == PLAYING && my_turn && !dropped)
+        draw_pearl(LEFT + 1 + cur * WIDE, TOP - 3, white, 0);
+
+    draw_pearl(SIDE, 4, white, 0);
+    st_put(SIDE + 6, 4, "You", ST_WHITE | ST_BOLD);
+    sprintf(buf, "won %d", wins);
+    st_put(SIDE + 6, 5, buf, ST_WHITE);
+    draw_pearl(SIDE, 8, !white, 0);
+    st_put(SIDE + 6, 8, other, ST_WHITE | ST_BOLD);
+    sprintf(buf, "won %d", losses);
+    st_put(SIDE + 6, 9, buf, ST_WHITE);
+    sprintf(buf, "Draws %d", draws);
+    st_put(SIDE + 6, 12, buf, ST_WHITE);
+
+    attr = ST_YELLOW | ST_BOLD;
+    help = "R repaint   Q quit";
+    if (asking) {
+        strcpy(buf, "  Really leave this game?  Y / N  ");
+        attr = ST_REVERSE;
+        help = "";
+    } else if (phase == OVER) {
+        strcpy(buf, result > 0 ? "  FOUR IN A ROW - YOU WIN!  " :
+               result < 0 ? "  Four in a row for the other side.  " :
+               "  The sea is full. A draw.  ");
+        attr = ST_REVERSE | ST_BOLD;
+        help = again ? "Waiting for the answer   Q quit" :
+               "N new game   Q quit";
+    } else if (my_turn) {
+        strcpy(buf, fall_who || dropped ? "Sinking ..." : "YOUR TURN");
+        help = "Left/right or 1-7 choose a lane   SPACE drops the pearl   "
+               "R repaint   Q quit";
+    } else {
+        sprintf(buf, "%s is thinking%s", other, dots[frames / 10 & 3]);
+        attr = ST_WHITE;
+    }
+    lb_middle(20, buf, attr);
+    lb_middle(21, note, ST_WHITE);
+    lb_middle(23, help, ST_WHITE);
+}
+
+/* ---- Course of the game ---- */
+
+static void game_start(void)
+{
+    memset((char *)lane, 0, sizeof(lane));
+    phase = PLAYING;
+    fall_who = dropped = asking = again = foe_again = 0;
+    cur = COLS / 2;
+    my_turn = starter;
+    note[0] = 0;
+    sid_play(1, snd_start);
+}
+
+static void pearl_drops(int x, int who)
+{
+    fall_x = x;
+    fall_y = TOP - 3;
+    fall_to = BED - 2 - 2 * free_row(x);
+    fall_who = who;
+    sid_play(2, snd_fall);
+}
+
+static void game_over(int r)
+{
+    phase = OVER;
+    asking = 0;
+    result = r;
+    wins += r > 0;
+    losses += r < 0;
+    draws += r == 0;
+    if (r != 0)
+        starter = r < 0;        /* the loser begins the next game */
+    else
+        starter = !starter;
+    sid_play(1, r > 0 ? snd_won : snd_lost);
+}
+
+static void landed(void)
+{
+    int x, y, who, i;
+
+    x = fall_x;
+    y = free_row(x);
+    who = fall_who;
+    lane[x][y] = who;
+    fall_who = dropped = 0;
+    sid_off(2);
+    sid_play(3, y == 0 ? snd_sand : snd_plop);
+    if (four(x, y)) {
+        game_over(who == MINE ? 1 : -1);
+        return;
+    }
+    for (i = 0; i < COLS && free_row(i) == ROWS; i++)
+        ;
+    if (i == COLS) {
+        game_over(0);
+        return;
+    }
+    my_turn = who != MINE;
+    if (my_turn)
+        sid_play(1, snd_turn);
+}
+
+static void incoming(char *s)
+{
+    int i, x;
+
+    switch (s[0]) {
+    case 'V':                   /* version and name */
+        for (i = 0; i < LB_NAME && i + 4 < (int)strlen(s); i++)
+            other[i] = isprint(s[i + 4] & 127) ? s[i + 4] & 127 : '?';
+        other[i] = 0;
+        break;
+    case 'P':
+        x = strlen(s) > 2 ? s[2] - '0' : -1;
+        if (phase == PLAYING && !my_turn && x >= 0 && x < COLS &&
+            free_row(x) < ROWS)
+            pearl_drops(x, THEIRS);
+        break;
+    case 'N':
+        foe_again = 1;
+        if (phase == OVER && again)
+            game_start();
+        else
+            sprintf(note, "%s wants another game.", other);
+        break;
+    }
+}
+
+static void step(void)
+{
+    char buf[PR_TEXT];
+
+    frames++;
+    if (fall_who) {
+        if (fall_y < fall_to)
+            fall_y++;
+        else
+            landed();
+        return;
+    }
+    while (!fall_who && pr_recv(buf))
+        incoming(buf);
+}
+
+static void drop(void)
+{
+    char buf[20];
+
+    if (free_row(cur) == ROWS) {
+        sid_play(1, snd_no);
+        strcpy(note, "This lane is full.");
+        return;
+    }
+    sprintf(buf, "P %d", cur);
+    if (!pr_send(buf))
+        return;
+    note[0] = 0;
+    dropped = 1;
+    pearl_drops(cur, MINE);
+}
+
+static void game_key(int c)
+{
+    if (asking) {
+        if (c == 'y' || c == 'Y' || c == 'j' || c == 'J')
+            leave = 1;
+        else
+            asking = 0;
+    } else if (c == 'q' || c == 'Q') {
+        if (phase == OVER)
+            leave = 1;
+        else
+            asking = 1;
+    } else if (c == 'r' || c == 'R') {
+        st_redraw();
+    } else if (c == ST_LEFT) {
+        cur -= cur > 0;
+    } else if (c == ST_RIGHT) {
+        cur += cur < COLS - 1;
+    } else if (c >= '1' && c < '1' + COLS) {
+        cur = c - '1';
+    } else if (c == ' ' || c == 13 || c == ST_DOWN) {
+        if (phase == PLAYING && my_turn && !fall_who)
+            drop();
+    } else if ((c == 'n' || c == 'N') && phase == OVER && !again) {
+        again = 1;
+        (void)pr_send("N");
+        if (foe_again)
+            game_start();
+    }
+}
+
+static void play(int opened)
+{
+    char buf[40];
+    int c;
+
+    guest = !opened;
+    white = guest;              /* white begins the first game */
+    starter = guest;
+    wins = losses = draws = 0;
+    strcpy(other, "THE OTHER");
+    sprintf(buf, "V 1 %s", lb_name());
+    (void)pr_send(buf);
+    sound_setup();
+    game_start();
+    while (!leave && !st_break()) {
+        while ((c = st_key()) != ST_NOKEY && !leave)
+            game_key(c);
+        step();
+        if (pr_state() != PR_LINKED)
+            break;
+        draw_all();
         st_show();
         st_frame(FRAME);
-        tick++;
-        while ((c = st_key()) != ST_NOKEY) {
-            if (c == 'r' || c == 'R')
-                st_redraw();
-            if (i == PR_WAITING || i == PR_JOINING) {
-                if (c == 'q' || c == 'Q')
-                    pr_close();
-            } else if (c == 'q' || c == 'Q') {
-                return 0;
-            } else if (c == 'n' || c == 'N') {
-                choose_node();
-                games = 0;
-            } else if (c == 'o' || c == 'O') {
-                node[0] = 0;
-                *opened = pr_open();
-                strcpy(note, *opened ? "" : pr_error());
-            } else if (c >= '1' && c < '1' + games) {
-                *opened = 0;
-                strcpy(note, pr_join(list[c - '1'].where) ? "" :
-                       pr_error());
-            } else {
-                continue;
-            }
-            next = 0;
-            break;
-        }
-        if (st_break())
-            return 0;
     }
+    if (leave || st_break())
+        return;
+    draw_all();
+    for (c = 20; c < 24; c++)
+        lb_middle(c, "                                                  "
+                  "                            ", 0);
+    lb_middle(20, "  THE OTHER DIVER HAS LEFT - PRESS SPACE  ", ST_REVERSE);
+    st_show();
+    while ((c = st_key()) != ' ' && c != 'q' && c != 'Q' && !st_break())
+        st_frame(FRAME);
+}
+
+/* ---- Start ---- */
+
+static void draw_title(int tick)
+{
+    static int px[] = { 8, 17, 58, 67 };
+    int i, y;
+
+    st_clear();
+    lb_middle(2, "S I N K I N G   P E A R L S", ST_CYAN | ST_BOLD);
+    lb_middle(4, "Two divers, four pearls in a row", ST_WHITE);
+    lb_middle(5, "across, down or diagonal", ST_WHITE);
+    frames = 0;
+    for (i = 0; i < 4; i++) {
+        y = (tick / 4 + i * 5) % 12;
+        draw_pearl(px[i], y > 6 ? 6 : y, i & 1, 0);
+    }
+    for (i = 0; i < ST_COLS; i++)
+        st_put(i, 8, "a", ST_YELLOW | ST_GRAPH);
 }
 
 int main(void)
 {
-    char *s;
-    int opened, i;
+    int opened;
 
-    sound = st_open();
-    if (sound == ST_NOTERM) {
-        printf("FOGFLEET needs a terminal.\n");
+    if (lb_start(PR_PEARLS, "PEARLS") == ST_NOTERM)
         return 1;
-    }
-    sound = sound == ST_SOUND;
-    s = getenv("USER");
-    if (s == NULL || *s == 0)
-        s = "PLAYER";
-    for (i = 0; i < NAME && s[i]; i++)
-        me[i] = s[i];
-    me[i] = 0;
-    pr_init(PR_FOGFLEET);
-    while (!leave && lobby(&opened)) {
-        /* Both players may have started in the same moment */
-        seed = (st_ms() + atoi(pr_where()) * 7919L) % 53125L;
+    while (!leave && lb_run(draw_title, &opened)) {
         play(opened);
         pr_close();
         sid_quiet();
@@ -3956,10 +4483,13 @@ $ WRITE SYS$OUTPUT "  PAIRLIB.C"
 $ 'CCCMD' PAIRLIB.C
 $ WRITE SYS$OUTPUT "  NETLINK.C"
 $ 'CCCMD' NETLINK.C
-$ LIBRARY/CREATE/OBJECT SIDLIB.OLB SIDLIB.OBJ,PAIRLIB.OBJ,NETLINK.OBJ
+$ WRITE SYS$OUTPUT "  LOBBY.C"
+$ 'CCCMD' LOBBY.C
+$ LIBRARY/CREATE/OBJECT SIDLIB.OLB -
+    SIDLIB.OBJ,PAIRLIB.OBJ,NETLINK.OBJ,LOBBY.OBJ
 $ I = 0
 $NEXT:
-$ M = F$ELEMENT(I,",","JELLYFISH,FOGFLEET,PAIRNET,ORGAN")
+$ M = F$ELEMENT(I,",","JELLYFISH,FOGFLEET,PEARLS,PAIRNET,ORGAN")
 $ IF M .EQS. "," THEN GOTO FINISHED
 $ WRITE SYS$OUTPUT "  ",M,".C"
 $ 'CCCMD' 'M'.C
@@ -3984,7 +4514,7 @@ $! For players on other nodes, see SIDLIB.TXT
 $ OPEN/WRITE SID_OUT PAIRNET.COM
 $ WRITE SID_OUT "$ RUN ",PROC_DEV,PROC_DIR,"PAIRNET.EXE"
 $ CLOSE SID_OUT
-$ WRITE SYS$OUTPUT "Done. To play: RUN JELLYFISH or RUN FOGFLEET"
+$ WRITE SYS$OUTPUT "Done. To play: RUN JELLYFISH, FOGFLEET or PEARLS"
 $ SET DEFAULT 'OLD_DIR'
 $ EXIT 1
 $!

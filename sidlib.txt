@@ -1,11 +1,12 @@
-SIDLIB 4 - screen, keys and SID sound for C programs running in SIDTERM
+SIDLIB 5 - screen, keys and SID sound for C programs running in SIDTERM
 ======================================================================
 Deutsche Anleitung: LIESMICH.TXT
 
 INSTALLING
-  $ @SIDLIB_4               checks the file, creates the sources, builds
+  $ @SIDLIB_5               checks the file, creates the sources, builds
   $ RUN JELLYFISH           the game Jellyfish Alarm
   $ RUN FOGFLEET            the game Fog Fleet for two players
+  $ RUN PEARLS              the game Sinking Pearls for two players
   $ RUN ORGAN               a small example, an organ
   To build again: @SIDBUILD, add VAXC or DECC to choose the compiler.
 
@@ -115,7 +116,15 @@ FOG FLEET
   If somebody installs FOGFLEET.EXE for all users: read and execute access
   to the file is enough, the game writes no files.
 
-FOG FLEET BETWEEN TWO NODES (DECnet)
+SINKING PEARLS
+  Two divers take turns dropping pearls between the kelp. Whoever first gets
+  four in a row wins: across, down or diagonal. Starting, joining and
+  playing between two nodes work exactly as in Fog Fleet, with RUN PEARLS.
+  Left/right arrow or 1-7 choose a lane, SPACE or arrow down drops,
+  R repaint, Q quit, N another game at the end. The guest has the white
+  pearls and begins, after that the loser of the last game.
+
+FOG FLEET AND SINKING PEARLS BETWEEN TWO NODES (DECnet)
   One player opens a game as usual. The other one, on another node,
   presses N and enters node, user and password for the node of the game.
   The list then shows the games there. No privilege except NETMBX.
@@ -149,6 +158,8 @@ TWO PLAYERS IN YOUR OWN PROGRAMS (pairlib.h, also in SIDLIB.OLB)
   pr_close()           ends the connection
   pr_where()           number of your own game
   pr_error()           why pr_open or pr_join failed
+  LOBBY.H has the start screen of both games: lb_start(number, program)
+  opens it, lb_run(draw, &opened) returns 1 when the second player is there.
 
 LICENSE
   MIT License

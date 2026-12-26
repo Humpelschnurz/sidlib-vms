@@ -2,13 +2,15 @@
 /jellyfish
 /organ
 /fogfleet
+/pearls
 /pairnet
 /tempo
 *.o
 *.obj
 *.olb
 *.exe
-# output of tests/bot.py and tests/duel.py
+# output of tests/the tests
+__pycache__/
 /d_*.txt
 /title.txt
 /g[0-9][0-9].txt

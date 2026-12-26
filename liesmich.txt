@@ -1,11 +1,12 @@
-SIDLIB 4 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+SIDLIB 5 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
 ====================================================================
 English manual: SIDLIB.TXT
 
 INSTALLIEREN
-  $ @SIDLIB_4               prueft die Datei, legt die Quellen an, baut
+  $ @SIDLIB_5               prueft die Datei, legt die Quellen an, baut
   $ RUN JELLYFISH           das Spiel Jellyfish Alarm (Quallenalarm)
   $ RUN FOGFLEET            das Spiel Fog Fleet (Nebelflotte) zu zweit
+  $ RUN PEARLS              Sinking Pearls (Sinkende Perlen) zu zweit
   $ RUN ORGAN               kleines Beispiel, eine Orgel
   Neu bauen: @SIDBUILD, wahlweise mit VAXC oder DECC dahinter.
 
@@ -119,7 +120,16 @@ FOG FLEET (NEBELFLOTTE)
   Soll FOGFLEET.EXE fuer alle Benutzer bereitliegen, genuegt das Recht zum
   Lesen und Ausfuehren; das Spiel legt keine Dateien an.
 
-FOG FLEET ZWISCHEN ZWEI KNOTEN (DECnet)
+SINKING PEARLS (SINKENDE PERLEN)
+  Zwei Taucher lassen abwechselnd Perlen zwischen den Tang sinken. Wer
+  zuerst vier in einer Reihe hat, gewinnt: waagerecht, senkrecht oder
+  schraeg. Eroeffnen, Einsteigen und das Spiel zwischen zwei Knoten gehen
+  genau wie bei Fog Fleet, nur mit RUN PEARLS.
+  Pfeil links/rechts oder 1-7 waehlt die Bahn, Leertaste oder Pfeil runter
+  laesst fallen, R malt neu, Q Ende, N am Schluss ein neues Spiel. Der Gast
+  hat die weissen Perlen und beginnt, danach der Verlierer des letzten.
+
+FOG FLEET UND SINKING PEARLS ZWISCHEN ZWEI KNOTEN (DECnet)
   Einer eroeffnet wie gewohnt. Der andere drueckt auf seinem Knoten N und
   gibt Knoten, Benutzer und Passwort fuer den Knoten des Spiels ein. Die
   Liste zeigt dann die Spiele dort. An Rechten genuegt NETMBX.
@@ -153,6 +163,8 @@ ZWEI SPIELER IN EIGENEN PROGRAMMEN (pairlib.h, auch in SIDLIB.OLB)
   pr_close()           beendet die Verbindung
   pr_where()           Nummer des eigenen Spiels
   pr_error()           warum pr_open oder pr_join misslang
+  LOBBY.H enthaelt das Startmenue beider Spiele: lb_start(nummer, programm)
+  oeffnet es, lb_run(malen, &opened) liefert 1, sobald der zweite da ist.
 
 LIZENZ
   MIT License, Copyright (c) 2026 Humpelschnurz.

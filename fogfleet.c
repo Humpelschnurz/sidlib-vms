@@ -11,11 +11,12 @@
 #include <ctype.h>
 #include "sidlib.h"
 #include "pairlib.h"
+#include "lobby.h"
 
 #define FRAME   50              /* ms */
 #define SIZE    10              /* squares per side */
 #define SHIPS   7
-#define NAME    12
+#define NAME    LB_NAME
 #define FLIGHT  14              /* frames until a shell arrives */
 #define BURST   12              /* frames of splash or explosion */
 #define GRID_Y  5               /* screen line of the first row */
@@ -40,15 +41,13 @@ static int lengths[SHIPS] = { 5, 4, 3, 3, 2, 2, 2 };
 static struct ship own[SHIPS], foe[SHIPS];
 static int own_map[SIZE][SIZE], foe_map[SIZE][SIZE];
 
-static int phase, my_turn, cur_x, cur_y, tick;
+static int phase, my_turn, cur_x, cur_y, frames;
 static int placing, down;       /* ship being placed and its direction */
 static int foe_ready, foe_again, again, guest, rounds;
 static int wins, losses, won;
 static int side, shot_x, shot_y, flight, burst, asked, result;
 static int asking;              /* 1 = "really leave?" */
 static char me[NAME + 1], other[NAME + 1], note[81];
-static char node[8];            /* where we look for games, "" = here */
-static int sound;
 static int leave = 0;           /* 1 = end the program */
 
 /* ---- Sounds ---- */
@@ -104,11 +103,6 @@ static int dice(int n)          /* 0 to n-1 */
 {
     seed = (seed * 171L + 11213L) % 53125L;
     return (int)(seed * n / 53125L);
-}
-
-static void middle(int y, char *s, int attr)
-{
-    st_put((ST_COLS - (int)strlen(s)) / 2, y, s, attr);
 }
 
 /* Name of a square, such as C7 */
@@ -346,14 +340,14 @@ static void draw_all(void)
         help = "SPACE start   U undo   A another arrangement   Q quit";
     } else if (phase == READY) {
         sprintf(buf, "Waiting for the fleet of %s%s", other,
-                dots[tick / 10 & 3]);
+                dots[frames / 10 & 3]);
         help = "Q quit";
     } else if (phase == BATTLE && my_turn) {
         strcpy(buf, asked || burst > 0 ? "Fire!" : "YOUR TURN");
         help = "Arrows or a square such as C7 aim   SPACE fires   "
                "R repaint   Q quit";
     } else if (phase == BATTLE) {
-        sprintf(buf, "%s is aiming%s", other, dots[tick / 10 & 3]);
+        sprintf(buf, "%s is aiming%s", other, dots[frames / 10 & 3]);
         attr = ST_WHITE;
         help = "R repaint   Q quit";
     } else if (phase == OVER) {
@@ -363,9 +357,9 @@ static void draw_all(void)
         help = again ? "Waiting for the answer   Q quit" :
                "N new battle   Q quit";
     }
-    middle(18, buf, attr);
-    middle(20, note, ST_WHITE);
-    middle(22, help, ST_WHITE);
+    lb_middle(18, buf, attr);
+    lb_middle(20, note, ST_WHITE);
+    lb_middle(22, help, ST_WHITE);
 }
 
 /* ---- Course of the game ---- */
@@ -595,7 +589,7 @@ static void step(void)
     char buf[PR_TEXT];
     int i;
 
-    tick++;
+    frames++;
     if (flight > 0) {
         if (--flight == 0 && side == 0) {
             i = ship_at(own, shot_x, shot_y);
@@ -731,19 +725,19 @@ static void play(int opened)
     sprintf(note, "%s has left.", other);
     asking = 0;
     draw_all();
-    middle(18, "      THE OTHER FLEET HAS LEFT - PRESS SPACE      ",
+    lb_middle(18, "      THE OTHER FLEET HAS LEFT - PRESS SPACE      ",
            ST_REVERSE);
-    middle(20, "                                                  ", 0);
-    middle(22, "                                                  "
+    lb_middle(20, "                                                  ", 0);
+    lb_middle(22, "                                                  "
            "                    ", 0);
     st_show();
     while ((c = st_key()) != ' ' && c != 'q' && c != 'Q' && !st_break())
         st_frame(FRAME);
 }
 
-/* ---- Lobby: open a game or join one ---- */
+/* ---- Start ---- */
 
-static void draw_title(void)
+static void draw_title(int tick)
 {
     static char *ship[] = {
         "        |    |        ",
@@ -754,8 +748,8 @@ static void draw_title(void)
     int i, x, y;
 
     st_clear();
-    middle(1, "F O G   F L E E T", ST_CYAN | ST_BOLD);
-    middle(2, "Two fleets search for each other in the fog", ST_WHITE);
+    lb_middle(1, "F O G   F L E E T", ST_CYAN | ST_BOLD);
+    lb_middle(2, "Two fleets search for each other in the fog", ST_WHITE);
     for (i = 0; i < 5; i++)
         st_put(29, 4 + i, ship[i], ST_WHITE | ST_BOLD);
     /* Banks of fog drift past */
@@ -766,182 +760,14 @@ static void draw_title(void)
         }
 }
 
-/* One line of input at x, y. 0 = given up with ESC or CTRL/C */
-static int input(int y, char *label, char *text, int max, int hidden)
-{
-    char buf[80];
-    int c, n;
-
-    text[0] = 0;
-    for (n = 0; ; ) {
-        for (c = 0; c < n; c++)
-            buf[c] = hidden ? '*' : text[c];
-        strcpy(buf + n, "_                                ");
-        st_put(20, y, label, ST_WHITE | ST_BOLD);
-        st_put(32, y, buf, ST_YELLOW | ST_BOLD);
-        st_show();
-        st_frame(FRAME);
-        while ((c = st_key()) != ST_NOKEY) {
-            if (c == 13) {
-                st_put(32 + n, y, " ", 0);
-                return 1;
-            }
-            if (c == 27)
-                return 0;
-            if ((c == 127 || c == 8) && n > 0)
-                n--;
-            else if (c > ' ' && c < 127 && n < max)
-                text[n++] = (char)c;
-            text[n] = 0;
-        }
-        if (st_break())
-            return 0;
-    }
-}
-
-/* Look for games on another node; the own one if nothing is entered */
-static void choose_node(void)
-{
-    char user[33], password[33];
-
-    node[0] = user[0] = password[0] = 0;
-    draw_title();
-    middle(10, "Join a game on another node", ST_WHITE | ST_BOLD);
-    middle(17, "Leave the user empty if PAIRNET is an object there",
-           ST_WHITE);
-    middle(18, "or if you have a proxy account", ST_WHITE);
-    middle(22, "RETURN next   ESC back", ST_WHITE);
-    if (input(12, "Node:", node, 6, 0) && node[0] &&
-        input(13, "User:", user, 12, 0) &&
-        (user[0] == 0 || input(14, "Password:", password, 31, 1))) {
-        middle(20, "Connecting ...", ST_YELLOW | ST_BOLD);
-        st_show();
-        if (pr_node(node, user, password)) {
-            note[0] = 0;
-        } else {
-            strcpy(note, pr_error());
-            node[0] = 0;
-        }
-    } else {
-        node[0] = 0;
-        (void)pr_node("", "", "");
-    }
-    memset(password, 0, sizeof(password));
-}
-
-/* 1 = connected */
-static int lobby(int *opened)
-{
-    struct pr_game list[9];
-    char buf[120], text[PR_TEXT];
-    long next;
-    int games, c, i;
-
-    games = 0;
-    next = 0;
-    text[0] = 0;
-    note[0] = 0;
-    node[0] = 0;
-    *opened = 0;
-    for (;;) {
-        /* A message would be too early here, but this drives the state */
-        i = pr_state();
-        if (i == PR_WAITING || i == PR_JOINING)
-            (void)pr_recv(text);
-        i = pr_state();
-        if (i == PR_LINKED)
-            return 1;
-        if (i == PR_LOST) {
-            strcpy(note, *pr_error() ? pr_error() :
-                   "Somebody else was faster, or nobody answered.");
-            pr_close();
-            node[0] = 0;
-            games = 0;
-        }
-        if (i == PR_NONE && st_ms() >= next) {
-            games = pr_list(list, 9);
-            next = st_ms() + 2000;
-        }
-        draw_title();
-        if (i == PR_WAITING) {
-            sprintf(buf, "Your game is open, number %s", pr_where());
-            middle(12, buf, ST_YELLOW | ST_BOLD);
-            middle(14, "Waiting for the second player: RUN FOGFLEET at "
-                   "another terminal", ST_WHITE);
-            middle(22, "Q back", ST_WHITE);
-        } else if (i == PR_JOINING) {
-            middle(12, "Connecting ...", ST_YELLOW | ST_BOLD);
-        } else {
-            sprintf(buf, "%s%s%s", games ? "Open games" :
-                    "There is no open game yet", node[0] ? " on node " : "",
-                    node);
-            middle(10, buf, ST_WHITE | ST_BOLD);
-            for (c = 0; c < games; c++) {
-                sprintf(buf, "%d   %-12.12s  (number %s)", c + 1,
-                        list[c].who, list[c].where);
-                st_put(26, 11 + c, buf, ST_GREEN | ST_BOLD);
-            }
-            middle(21, note, ST_RED | ST_BOLD);
-            middle(22, games ?
-                   "O open a new game   1-9 join   N other node   Q quit" :
-                   "O open a new game   N other node   Q quit",
-                   ST_YELLOW | ST_BOLD);
-            if (!sound)
-                middle(23, "(no sound: this terminal is not SIDTERM)",
-                       ST_BLUE);
-        }
-        st_show();
-        st_frame(FRAME);
-        tick++;
-        while ((c = st_key()) != ST_NOKEY) {
-            if (c == 'r' || c == 'R')
-                st_redraw();
-            if (i == PR_WAITING || i == PR_JOINING) {
-                if (c == 'q' || c == 'Q')
-                    pr_close();
-            } else if (c == 'q' || c == 'Q') {
-                return 0;
-            } else if (c == 'n' || c == 'N') {
-                choose_node();
-                games = 0;
-            } else if (c == 'o' || c == 'O') {
-                node[0] = 0;
-                *opened = pr_open();
-                strcpy(note, *opened ? "" : pr_error());
-            } else if (c >= '1' && c < '1' + games) {
-                *opened = 0;
-                strcpy(note, pr_join(list[c - '1'].where) ? "" :
-                       pr_error());
-            } else {
-                continue;
-            }
-            next = 0;
-            break;
-        }
-        if (st_break())
-            return 0;
-    }
-}
-
 int main(void)
 {
-    char *s;
-    int opened, i;
+    int opened;
 
-    sound = st_open();
-    if (sound == ST_NOTERM) {
-        printf("FOGFLEET needs a terminal.\n");
+    if (lb_start(PR_FOGFLEET, "FOGFLEET") == ST_NOTERM)
         return 1;
-    }
-    sound = sound == ST_SOUND;
-    s = getenv("USER");
-    if (s == NULL || *s == 0)
-        s = "PLAYER";
-    for (i = 0; i < NAME && s[i]; i++)
-        me[i] = s[i];
-    me[i] = 0;
-    pr_init(PR_FOGFLEET);
-    while (!leave && lobby(&opened)) {
+    strcpy(me, lb_name());
+    while (!leave && lb_run(draw_title, &opened)) {
         /* Both players may have started in the same moment */
         seed = (st_ms() + atoi(pr_where()) * 7919L) % 53125L;
         play(opened);
