@@ -1,6 +1,6 @@
 # built programs
-/quallen
-/ton
+/jellyfish
+/organ
 /tempo
 *.o
 *.obj

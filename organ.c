@@ -1,7 +1,7 @@
 /*
- * TON.C - kleinstes Beispiel fuer SIDLIB: eine Tastatur als Orgel
+ * ORGAN.C - the smallest SIDLIB example: the keyboard as an organ
  *
- * Copyright (c) 2026 Humpelschnurz, MIT-Lizenz, siehe SIDLIB.TXT
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
  */
 #include <stdio.h>
 #include <string.h>
@@ -24,13 +24,13 @@ int main(void)
 
     c = st_open();
     if (c == ST_NOTERM) {
-        printf("TON braucht ein Terminal.\n");
+        printf("ORGAN needs a terminal.\n");
         return 1;
     }
-    st_put(5, 3, "SIDLIB - Orgel", ST_BOLD | ST_YELLOW);
-    st_put(5, 5, "A S D F G H J K  spielen, Leertaste = still, Q = Ende", 0);
+    st_put(5, 3, "SIDLIB - Organ", ST_BOLD | ST_YELLOW);
+    st_put(5, 5, "A S D F G H J K  play, space = silence, Q = quit", 0);
     if (c != ST_SOUND)
-        st_put(5, 7, "Das Terminal ist nicht SIDTERM, es bleibt still.", 0);
+        st_put(5, 7, "This terminal is not SIDTERM, so it stays silent.", 0);
     st_show();
 
     sid_volume(12);
@@ -52,5 +52,5 @@ int main(void)
             sid_on(1, hz[p - keys], SID_PULSE);
     }
     st_close();
-    return 1;                   /* unter VMS heisst 1 "gut" */
+    return 1;                   /* 1 means success on VMS */
 }

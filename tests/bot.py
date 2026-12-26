@@ -1,5 +1,5 @@
-"""Plays Quallenalarm in a pseudo terminal. Needs Linux and pyte (pip).
-Usage: python3 tests/bot.py ./quallen SECONDS sid|mute|intr
+"""Plays Jellyfish Alarm in a pseudo terminal. Needs Linux and pyte (pip).
+Usage: python3 tests/bot.py ./jellyfish SECONDS sid|mute|intr
   sid = answer like SIDTERM, mute = like a plain VT100, intr = end with CTRL/C
 Writes screens (title.txt, g00.txt ...) and tones.txt to the current directory.
 """
@@ -30,7 +30,7 @@ while time.time()-t0<secs:
         feed(pend);pend=b''
     now=time.time()
     L=scr.display
-    if any('LEERTASTE STARTET' in l for l in L):
+    if any('PRESS SPACE TO START' in l for l in L):
         if not started or now-started>3:
             if now-t0>1: snap('title'); os.write(fd,b' '); started=now
         continue

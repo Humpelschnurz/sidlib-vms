@@ -1,43 +1,168 @@
-$! SIDLIB_1.COM - C-Bibliothek fuer SIDTERM und Quallenalarm
-$! Copyright (c) 2026 Humpelschnurz, MIT-Lizenz, siehe SIDLIB.TXT
-$!   @SIDLIB_1 [VAXC|DECC]
-$ ON WARNING THEN GOTO INST_ABBRUCH
-$ Z_SOLL = 001763
-$ C_SOLL = 047083
+$! SIDLIB_2.COM - C library for SIDTERM, and Jellyfish Alarm
+$! Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
+$!   @SIDLIB_2 [VAXC|DECC]
+$ ON WARNING THEN GOTO INST_ABORT
+$ L_WANT = 001870
+$ C_WANT = 051453
 $!
-$! Zuerst pruefen, ob diese Datei vollstaendig ankam
-$ WRITE SYS$OUTPUT "Datei wird geprueft ..."
-$ Z_IST = 0
-$ C_IST = 0
-$ ICH = F$ENVIRONMENT("PROCEDURE")
-$ OPEN/READ/ERROR=INST_ABBRUCH SID_INST 'ICH'
-$INST_LESEN:
-$ READ/END_OF_FILE=INST_GELESEN SID_INST ZEILE
-$ Z_IST = Z_IST + 1
-$ C_IST = C_IST + F$LENGTH(ZEILE)
-$ GOTO INST_LESEN
-$INST_GELESEN:
+$! First check that this file arrived complete
+$ WRITE SYS$OUTPUT "Checking this file ..."
+$ L_HAVE = 0
+$ C_HAVE = 0
+$ SELF = F$ENVIRONMENT("PROCEDURE")
+$ OPEN/READ/ERROR=INST_ABORT SID_INST 'SELF'
+$INST_READ:
+$ READ/END_OF_FILE=INST_COMPLETE SID_INST LINE
+$ L_HAVE = L_HAVE + 1
+$ C_HAVE = C_HAVE + F$LENGTH(LINE)
+$ GOTO INST_READ
+$INST_COMPLETE:
 $ CLOSE SID_INST
-$ IF Z_IST .EQ. Z_SOLL .AND. C_IST .EQ. C_SOLL THEN GOTO INST_ANLEGEN
-$ WRITE SYS$OUTPUT "Die Datei wurde bei der Uebertragung beschaedigt."
-$ WRITE SYS$OUTPUT "  Zeilen:  ",Z_IST," statt ",Z_SOLL
-$ WRITE SYS$OUTPUT "  Zeichen: ",C_IST," statt ",C_SOLL
-$INST_ABBRUCH:
+$ IF L_HAVE .EQ. L_WANT .AND. C_HAVE .EQ. C_WANT THEN GOTO INST_CREATE
+$ WRITE SYS$OUTPUT "This file was damaged during the transfer."
+$ WRITE SYS$OUTPUT "  Lines:      ",L_HAVE," instead of ",L_WANT
+$ WRITE SYS$OUTPUT "  Characters: ",C_HAVE," instead of ",C_WANT
+$INST_ABORT:
 $ SET NOON
-$ WRITE SYS$OUTPUT "Installation abgebrochen."
+$ WRITE SYS$OUTPUT "Installation aborted."
 $ EXIT 44
 $!
-$INST_ANLEGEN:
+$INST_CREATE:
 $ WRITE SYS$OUTPUT "SIDLIB.TXT"
 $ CREATE SIDLIB.TXT
-$ DECK/DOLLARS="$$ENDE$$"
-SIDLIB 1 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+$ DECK/DOLLARS="$$END$$"
+SIDLIB 2 - screen, keys and SID sound for C programs running in SIDTERM
+======================================================================
+Deutsche Anleitung: LIESMICH.TXT
+
+INSTALLING
+  $ @SIDLIB_2               checks the file, creates the sources, builds
+  $ RUN JELLYFISH           the game Jellyfish Alarm
+  $ RUN ORGAN               a small example, an organ
+  To build again: @SIDBUILD, add VAXC or DECC to choose the compiler.
+
+  Sound needs SIDTERM 0.9 or later. On other terminals from VT100 upwards
+  everything runs without sound. The game sends about 5000 characters per
+  second, too many for a serial line at 9600 baud.
+
+YOUR OWN PROGRAMS
+  #include "sidlib.h"
+  $ CC/DECC/PREFIX=ALL MYPROG
+  $ LINK MYPROG,SIDLIB/LIBRARY
+  If the linker misses DECC$ names: append ,SIDDECC.OPT/OPTIONS.
+  With VAX C append ,SIDVAXC.OPT/OPTIONS.
+
+BASIC STRUCTURE
+  st_open();
+  for (;;) {
+      c = st_key();                     key or ST_NOKEY
+      if (st_break() || c == 'q')
+          break;
+      st_clear();                       draw the whole picture each time
+      st_put(x, y, "Text", ST_RED);
+      st_show();                        sends only what has changed
+      st_frame(50);                     waits, 20 frames per second
+  }
+  st_close();
+
+SCREEN (80 x 24, x and y start at 0)
+  st_open()        ST_NOTERM no terminal, ST_SILENT no sound,
+                   ST_SOUND SIDTERM with sound
+  st_close()       restores the terminal; also runs on exit()
+  st_clear()       empties the new picture
+  st_put(x, y, text, attribute)
+                   Combine attributes with |: ST_RED to ST_WHITE,
+                   ST_BOLD ST_UNDER ST_BLINK ST_REVERSE ST_GRAPH
+                   (VT100 line drawing). Text beyond the edge is cut off.
+  st_show()        shows the new picture and sends it at once
+  st_redraw()      the next st_show repaints everything
+
+KEYS AND TIME
+  st_key()         a character, ST_UP ST_DOWN ST_LEFT ST_RIGHT or ST_NOKEY.
+                   Never waits. A terminal does not report when a key is
+                   released.
+  st_break()       1 once CTRL/C was pressed
+  st_ms()          milliseconds since st_open, in steps of 10
+  st_frame(ms)     waits for the next frame. Meanwhile the sequences of
+                   sid_play continue, so call it regularly.
+
+SOUND (voices 1 to 3)
+  sid_volume(0 to 15)               call this first, else it stays silent
+  sid_env(voice, a, d, s, r)        envelope, 0 to 15 each
+  sid_pulse(voice, 0 to 4095)       pulse width, needed for SID_PULSE
+  sid_on(voice, hz, wave)           SID_TRIANGLE SID_SAWTOOTH SID_PULSE
+                                    SID_NOISE
+  sid_off(voice)
+  sid_play(voice, sequence)         plays a sequence in the background
+  sid_busy(voice)                   1 while the sequence is playing
+  sid_filter(cutoff, resonance, voices, mode)
+                                    cutoff 0 to 2047; add up 1, 2, 4 for
+                                    the voices; SID_LOWPASS SID_BANDPASS
+                                    SID_HIGHPASS
+  sid_poke(register, value)         direct access, registers 0 to 24
+  sid_quiet()                       silence, all registers to 0
+  sid_flush()                       sends at once, otherwise st_show and
+                                    st_frame do that
+
+  A sequence, here a falling tone followed by a rest:
+     static struct sid_step laser[] = {
+         { 110, 1500, 420, SID_SAWTOOTH },    ms, from Hz, to Hz, wave
+         {  50,    0,   0, 0 },               Hz = 0 is a rest
+         {   0,    0,   0, 0 }                end
+     };
+     sid_play(1, laser);
+
+  st_open asks the terminal for its type and sends sound only if SIDTERM
+  answers. To decide this yourself, before RUN:
+     $ DEFINE SIDLIB_SOUND NO       never
+     $ DEFINE SIDLIB_SOUND YES      always, without asking
+
+JELLYFISH ALARM
+  Jellyfish drift down in chains, rings and curtains. If one reaches the
+  reef or something hits your boat, that boat is lost.
+  Left/right arrow or A/D       move until another key is pressed
+  Down arrow or S               stop
+  Space or up arrow             shoot
+  X                             sonic blast: pushes all of them back, once
+                                per wave
+  P pause, R repaint, Q quit
+  The message in a bottle at the top gives 100 points and 12 seconds of
+  double shots. Every 2500 points earn another boat.
+
+LICENSE
+  MIT License
+
+  Copyright (c) 2026 Humpelschnurz
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the "Software"),
+  to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense,
+  and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+  THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.
+$$END$$
+$ WRITE SYS$OUTPUT "LIESMICH.TXT"
+$ CREATE LIESMICH.TXT
+$ DECK/DOLLARS="$$END$$"
+SIDLIB 2 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
 ====================================================================
+English manual: SIDLIB.TXT
 
 INSTALLIEREN
-  $ @SIDLIB_1               prueft die Datei, legt die Quellen an, baut
-  $ RUN QUALLEN             das Spiel Quallenalarm
-  $ RUN TON                 kleines Beispiel, eine Orgel
+  $ @SIDLIB_2               prueft die Datei, legt die Quellen an, baut
+  $ RUN JELLYFISH           das Spiel Jellyfish Alarm (Quallenalarm)
+  $ RUN ORGAN               kleines Beispiel, eine Orgel
   Neu bauen: @SIDBUILD, wahlweise mit VAXC oder DECC dahinter.
 
   Den Ton gibt es nur ueber SIDTERM ab 0.9. An anderen Terminals ab VT100
@@ -115,10 +240,10 @@ TON (Stimme 1 bis 3)
 
   st_open fragt das Terminal nach seinem Typ und schickt Ton nur, wenn
   SIDTERM antwortet. Das laesst sich vor RUN festlegen:
-     $ DEFINE SIDLIB_SOUND NEIN     nie
-     $ DEFINE SIDLIB_SOUND JA       immer, ohne zu fragen
+     $ DEFINE SIDLIB_SOUND NO       nie
+     $ DEFINE SIDLIB_SOUND YES      immer, ohne zu fragen
 
-QUALLENALARM
+JELLYFISH ALARM (QUALLENALARM)
   Quallen treiben in Ketten, Ringen und Vorhaengen herab. Faellt eine auf
   das Riff oder trifft etwas das Boot, ist ein Boot verloren.
   Pfeil links/rechts oder A/D   fahren, bis eine andere Taste kommt
@@ -131,45 +256,26 @@ QUALLENALARM
   Alle 2500 Punkte gibt es ein Boot dazu.
 
 LIZENZ
-  MIT License
-
-  Copyright (c) 2026 Humpelschnurz
-
-  Permission is hereby granted, free of charge, to any person obtaining a
-  copy of this software and associated documentation files (the "Software"),
-  to deal in the Software without restriction, including without limitation
-  the rights to use, copy, modify, merge, publish, distribute, sublicense,
-  and/or sell copies of the Software, and to permit persons to whom the
-  Software is furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
-  THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-  DEALINGS IN THE SOFTWARE.
-$$ENDE$$
+  MIT License, Copyright (c) 2026 Humpelschnurz.
+  Der Wortlaut steht in SIDLIB.TXT.
+$$END$$
 $ WRITE SYS$OUTPUT "SIDLIB.H"
 $ CREATE SIDLIB.H
-$ DECK/DOLLARS="$$ENDE$$"
+$ DECK/DOLLARS="$$END$$"
 /*
- * SIDLIB.H - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+ * SIDLIB.H - screen, keys and SID sound for C programs running in SIDTERM
  *
- * Copyright (c) 2026 Humpelschnurz, MIT-Lizenz, siehe SIDLIB.TXT
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
  */
 #ifndef SIDLIB_H
 #define SIDLIB_H
 
-/* ---- Bildschirm: 80 x 24, x = 0 bis 79, y = 0 bis 23 ---- */
+/* ---- Screen: 80 x 24, x = 0 to 79, y = 0 to 23 ---- */
 
 #define ST_COLS 80
 #define ST_ROWS 24
 
-/* Farben (nur Terminals mit Farbe) und Attribute, mit | verbinden */
+/* Colors (color terminals only) and attributes, combine them with | */
 #define ST_NORMAL   0
 #define ST_RED      1
 #define ST_GREEN    2
@@ -182,23 +288,23 @@ $ DECK/DOLLARS="$$ENDE$$"
 #define ST_UNDER    16
 #define ST_BLINK    32
 #define ST_REVERSE  64
-#define ST_GRAPH    128         /* Grafikzeichen des VT100, "q" = Strich */
+#define ST_GRAPH    128         /* VT100 line drawing, "q" = line */
 
-/* Ergebnis von st_open */
-#define ST_NOTERM   0           /* kein Terminal, nichts wird ausgegeben */
-#define ST_SILENT   1           /* Terminal ohne Ton */
-#define ST_SOUND    2           /* SIDTERM, der Ton laeuft */
+/* Result of st_open */
+#define ST_NOTERM   0           /* no terminal, nothing will be shown */
+#define ST_SILENT   1           /* terminal without sound */
+#define ST_SOUND    2           /* SIDTERM, sound is on */
 
 int  st_open(void);
-void st_close(void);            /* geschieht beim Programmende von selbst */
-int  st_break(void);            /* 1 = CTRL/C wurde gedrueckt */
+void st_close(void);            /* happens by itself at program exit */
+int  st_break(void);            /* 1 = CTRL/C was pressed */
 
 void st_clear(void);
 void st_put(int x, int y, char *text, int attr);
-void st_show(void);             /* erst das zeigt die Aenderungen */
-void st_redraw(void);           /* das naechste st_show malt alles neu */
+void st_show(void);             /* only this shows the changes */
+void st_redraw(void);           /* the next st_show repaints everything */
 
-/* ---- Tasten ---- */
+/* ---- Keys ---- */
 
 #define ST_NOKEY    (-1)
 #define ST_UP       256
@@ -206,14 +312,14 @@ void st_redraw(void);           /* das naechste st_show malt alles neu */
 #define ST_RIGHT    258
 #define ST_LEFT     259
 
-int  st_key(void);              /* wartet nie */
+int  st_key(void);              /* never waits */
 
-/* ---- Zeit ---- */
+/* ---- Time ---- */
 
-long st_ms(void);               /* seit st_open, in Schritten von 10 */
-void st_frame(int ms);          /* wartet auf den naechsten Takt */
+long st_ms(void);               /* since st_open, in steps of 10 */
+void st_frame(int ms);          /* waits for the next frame */
 
-/* ---- SID: Stimmen 1 bis 3 ---- */
+/* ---- SID: voices 1 to 3 ---- */
 
 #define SID_TRIANGLE 16
 #define SID_SAWTOOTH 32
@@ -224,8 +330,8 @@ void st_frame(int ms);          /* wartet auf den naechsten Takt */
 #define SID_BANDPASS 32
 #define SID_HIGHPASS 64
 
-/* Ein Schritt einer Tonfolge: ms lang von hz nach hz2 gleiten.
-   hz = 0 ist eine Pause, ms = 0 beendet die Folge. */
+/* One step of a sequence: glide from hz to hz2 for ms milliseconds.
+   hz2 = 0 holds the note, hz = 0 is a rest, ms = 0 ends the sequence. */
 struct sid_step {
     int ms;
     int hz;
@@ -233,32 +339,32 @@ struct sid_step {
     int wave;
 };
 
-void sid_poke(int reg, int value);      /* Register 0 bis 24 */
-void sid_volume(int volume);            /* 0 bis 15 */
+void sid_poke(int reg, int value);      /* registers 0 to 24 */
+void sid_volume(int volume);            /* 0 to 15 */
 void sid_env(int voice, int attack, int decay, int sustain, int release);
-void sid_pulse(int voice, int width);   /* 0 bis 4095, 2048 = Rechteck */
+void sid_pulse(int voice, int width);   /* 0 to 4095, 2048 = square */
 void sid_filter(int cutoff, int resonance, int voices, int mode);
 void sid_on(int voice, int hz, int wave);
 void sid_off(int voice);
-void sid_play(int voice, struct sid_step *steps);  /* laeuft nebenher */
+void sid_play(int voice, struct sid_step *steps);  /* in the background */
 int  sid_busy(int voice);
-void sid_quiet(void);                   /* alles aus, Register auf 0 */
-void sid_flush(void);                   /* sofort abschicken */
+void sid_quiet(void);                   /* all off, registers to 0 */
+void sid_flush(void);                   /* send at once */
 
 #endif
-$$ENDE$$
+$$END$$
 $ WRITE SYS$OUTPUT "SIDLIB.C"
 $ CREATE SIDLIB.C
-$ DECK/DOLLARS="$$ENDE$$"
+$ DECK/DOLLARS="$$END$$"
 /*
- * SIDLIB.C - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+ * SIDLIB.C - screen, keys and SID sound for C programs running in SIDTERM
  *
- * Copyright (c) 2026 Humpelschnurz, MIT-Lizenz, siehe SIDLIB.TXT
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
  *
- * Der Ton geht als unsichtbare Steuerfolge durch die Terminalleitung:
- *   ESC _ S @TTTT RRWW RRWW ... ESC \     (ohne Leerzeichen)
- *   ESC _ S R ESC \                       Stille
- * TTTT = Millisekunden, RR = SID-Register, WW = Wert, alles hexadezimal.
+ * The sound travels in the terminal data as an invisible control sequence:
+ *   ESC _ S @TTTT RRVV RRVV ... ESC \     (without the blanks)
+ *   ESC _ S R ESC \                       silence
+ * TTTT = milliseconds, RR = SID register, VV = value, all hexadecimal.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -266,7 +372,7 @@ $ DECK/DOLLARS="$$ENDE$$"
 #include <signal.h>
 #include "sidlib.h"
 
-/* VMS erkennen: VAX C oder DEC C (VAX, AXP) */
+/* Detect VMS: VAX C or DEC C (VAX, AXP) */
 #ifdef VMS
 #define ON_VMS 1
 #else
@@ -296,11 +402,11 @@ extern long write(int fd, const void *buf, unsigned long n);
 extern int isatty(int fd);
 #endif
 
-#define OBUF 512                /* so viel geht hoechstens in ein QIO */
-#define TONE_MAX 200            /* Laenge einer Tonfolge */
-#define SLICE 20                /* ms, so oft gleiten Toene weiter */
-#define ASK_SECS 2              /* so lange auf die Antwort warten */
-#define ESC_MS 150              /* danach war es die Taste ESC allein */
+#define OBUF 512                /* one QIO carries this much at most */
+#define TONE_MAX 200            /* length of a sound sequence */
+#define SLICE 20                /* ms between the steps of a glide */
+#define ASK_SECS 2              /* wait this long for the answer */
+#define ESC_MS 150              /* after that it was just the ESC key */
 
 static int mode = ST_NOTERM;
 static int is_open = 0;
@@ -329,7 +435,7 @@ static void term_restore(void)
 {
 }
 
-/* NOFORMAT: der Treiber soll weder Spalten zaehlen noch umbrechen */
+/* NOFORMAT: the driver must neither count columns nor wrap lines */
 static void term_write(char *buf, int len)
 {
     unsigned short iosb[4];
@@ -338,8 +444,8 @@ static void term_write(char *buf, int len)
                    buf, len, 0, 0, 0, 0);
 }
 
-/* Ueber DECnet sammelt VMS die Ausgabe, bis ein Paket voll ist. Die
-   Frage nach dem Tastaturpuffer schickt sie sofort ab. */
+/* Over DECnet, VMS collects output until a packet is full. Asking for
+   the type-ahead count makes it send the output at once. */
 static void term_push(void)
 {
     unsigned short iosb[4];
@@ -349,7 +455,7 @@ static void term_push(void)
                    count, 8, 0, 0, 0, 0);
 }
 
-/* Ein Zeichen, -1 = in secs Sekunden kam keins */
+/* One character, -1 = none arrived within secs seconds */
 static int term_read(int secs)
 {
     unsigned short iosb[4];
@@ -357,7 +463,7 @@ static int term_read(int secs)
     char ch;
     int status;
 
-    noterm[0] = 0;              /* kein Zeichen beendet das Lesen */
+    noterm[0] = 0;              /* no character terminates the read */
     noterm[1] = 0;
     ch = 0;
     iosb[1] = 0;
@@ -381,7 +487,7 @@ long st_ms(void)
 {
     static int first = 1;
     static unsigned int start[2];
-    unsigned int now[2];        /* 64 Bit in Schritten von 100 ns */
+    unsigned int now[2];        /* 64 bits in steps of 100 ns */
 
     (void)sys$gettim(now);
     if (first) {
@@ -469,7 +575,7 @@ long st_ms(void)
 }
 #endif
 
-/* Gesammelt ausgeben, jedes QIO kostet Zeit */
+/* Collect the output, every QIO takes time */
 static char obuf[OBUF];
 static int olen = 0;
 
@@ -493,12 +599,12 @@ static void out_str(char *s)
         out_char(*s++);
 }
 
-/* ---- Oeffnen und Schliessen ---- */
+/* ---- Opening and closing ---- */
 
 static void on_break(int sig)
 {
     (void)sig;
-    signal(SIGINT, on_break);   /* VMS setzt den Handler zurueck */
+    signal(SIGINT, on_break);   /* VMS resets the handler */
     broken = 1;
 }
 
@@ -507,7 +613,7 @@ int st_break(void)
     return broken;
 }
 
-/* SIDTERM beantwortet ESC [ c mit ESC [ ? 62;1;6 c */
+/* SIDTERM answers ESC [ c with ESC [ ? 62;1;6 c */
 static int ask_sidterm(void)
 {
     static char answer[] = "\033[?62;1;6c";
@@ -527,11 +633,11 @@ static int ask_sidterm(void)
         else if (n > 0 && c == answer[n])
             n++;
         else if (n > 2 && c == 'c')
-            return 0;           /* ein anderes Terminal */
+            return 0;           /* some other terminal */
         else if (n <= 2 || !((c >= '0' && c <= '9') || c == ';'))
-            n = 0;              /* eine Taste, keine Antwort */
+            n = 0;              /* a key, not an answer */
         else
-            n = 3;              /* andere Kennung, bis zum c lesen */
+            n = 3;              /* other identification, read up to c */
         if (n > 0 && answer[n] == 0)
             return 1;
     }
@@ -543,6 +649,7 @@ static int want_sound(void)
     char *s;
 
     s = getenv("SIDLIB_SOUND");
+    /* NO or NEIN, YES or JA */
     if (s != NULL && (*s == 'N' || *s == 'n'))
         return 0;
     if (s != NULL && (*s == 'J' || *s == 'j' || *s == 'Y' || *s == 'y'))
@@ -568,7 +675,7 @@ int st_open(void)
     hooked = 1;
     if (want_sound())
         mode = ST_SOUND;
-    out_str("\033[?25l\033[?7l");       /* Cursor aus, kein Umbruch */
+    out_str("\033[?25l\033[?7l");       /* cursor off, no wrapping */
     st_clear();
     st_redraw();
     sid_quiet();
@@ -588,12 +695,12 @@ void st_close(void)
     mode = ST_NOTERM;
 }
 
-/* ---- Bildschirm: want ist das neue Bild, have das auf dem Schirm ---- */
+/* ---- Screen: want is the new picture, have the one being shown ---- */
 
 static unsigned char want_c[ST_ROWS][ST_COLS], want_a[ST_ROWS][ST_COLS];
 static unsigned char have_c[ST_ROWS][ST_COLS], have_a[ST_ROWS][ST_COLS];
 static int redraw = 1;
-static int cur_a = 0;           /* gerade eingestelltes Attribut */
+static int cur_a = 0;           /* attribute currently set */
 
 void st_clear(void)
 {
@@ -658,7 +765,7 @@ void st_show(void)
 
     if (!is_open)
         return;
-    sid_flush();                /* der Ton gehoert zum neuen Bild */
+    sid_flush();                /* the sound belongs to the new picture */
     if (redraw) {
         redraw = 0;
         out_str("\033(B\033[0m\033[2J");
@@ -666,12 +773,12 @@ void st_show(void)
         memset((char *)have_c, ' ', sizeof(have_c));
         memset((char *)have_a, 0, sizeof(have_a));
     }
-    cx = cy = -1;               /* Cursor steht irgendwo */
+    cx = cy = -1;               /* cursor position unknown */
     for (y = 0; y < ST_ROWS; y++)
         for (x = 0; x < ST_COLS; x++) {
             if (SAME(y, x))
                 continue;
-            /* kleine Luecken gleich mitschreiben, das ist kuerzer */
+            /* write small gaps as well, that is shorter */
             if (cy == y && x - cx <= 4) {
                 for (i = cx; i < x && want_a[y][i] == cur_a; i++)
                     ;
@@ -696,13 +803,13 @@ void st_show(void)
     }
 }
 
-/* ---- Tasten ---- */
+/* ---- Keys ---- */
 
-/* Pfeiltasten schicken ESC [ A oder ESC O A, evtl. auf mehrere Pakete
-   verteilt. Andere Folgen, etwa F-Tasten, werden ueberlesen. */
+/* Arrow keys send ESC [ A or ESC O A, possibly split over several packets.
+   Other sequences, such as function keys, are skipped. */
 int st_key(void)
 {
-    static int state = 0;       /* 1 nach ESC, 2 in der Folge */
+    static int state = 0;       /* 1 after ESC, 2 in the sequence */
     static long since = 0;
     int c;
 
@@ -726,7 +833,7 @@ int st_key(void)
                 return c;
         } else if (state == 2) {
             if (c < '@')
-                continue;       /* Ziffern und ; */
+                continue;       /* digits and ; */
             state = 0;
             if (c >= 'A' && c <= 'D')
                 return ST_UP + c - 'A';
@@ -739,12 +846,12 @@ int st_key(void)
 /* ---- SID ---- */
 
 static char tone[TONE_MAX + 16];
-static int tone_len = 0;        /* 0 = keine Folge begonnen */
-static long tone_ms = 0;        /* Zeitpunkt der begonnenen Folge */
-static int reg[25];             /* was das Terminal zuletzt bekam */
+static int tone_len = 0;        /* 0 = no sequence started */
+static long tone_ms = 0;        /* time of the sequence started */
+static int reg[25];             /* what the terminal got last */
 
 static struct {
-    struct sid_step *step;      /* NULL = nichts spielt */
+    struct sid_step *step;      /* NULL = nothing is playing */
     long start;
 } play[3];
 
@@ -752,7 +859,7 @@ void sid_flush(void)
 {
     if (tone_len == 0)
         return;
-    out_flush();                /* Reihenfolge wahren */
+    out_flush();                /* keep the order */
     strcpy(tone + tone_len, "\033\\");
     term_write(tone, tone_len + 2);
     tone_len = 0;
@@ -766,7 +873,7 @@ void sid_poke(int r, int value)
     if (mode != ST_SOUND || r < 0 || r > 24)
         return;
     value &= 255;
-    /* Gleiche Werte aendern nur bei den Tasten-Registern etwas */
+    /* Repeated values matter only for the control registers */
     if (reg[r] == value && r != 4 && r != 11 && r != 18)
         return;
     reg[r] = value;
@@ -782,7 +889,7 @@ void sid_poke(int r, int value)
     tone_len += 4;
 }
 
-/* Erstes Register einer Stimme, -1 = gibt es nicht */
+/* First register of a voice, -1 = no such voice */
 static int voice_base(int voice)
 {
     return voice >= 1 && voice <= 3 ? (voice - 1) * 7 : -1;
@@ -828,7 +935,7 @@ void sid_pulse(int voice, int width)
     sid_poke(b + 3, width >> 8 & 15);
 }
 
-/* cutoff 0 bis 2047, voices: 1, 2 und 4 fuer Stimme 1, 2 und 3 */
+/* cutoff 0 to 2047, voices: 1, 2 and 4 for voice 1, 2 and 3 */
 void sid_filter(int cutoff, int resonance, int voices, int fmode)
 {
     sid_poke(21, cutoff & 7);
@@ -841,7 +948,7 @@ static void gate_on(int b, int hz, int wave)
 {
     set_hz(b, (long)hz);
     if (reg[b + 4] & 1)
-        sid_poke(b + 4, reg[b + 4] & 254);      /* neu anschlagen */
+        sid_poke(b + 4, reg[b + 4] & 254);      /* strike again */
     sid_poke(b + 4, (wave & 0xF0) | 1);
 }
 
@@ -902,7 +1009,7 @@ int sid_busy(int voice)
     return voice_base(voice) >= 0 && play[voice - 1].step != NULL;
 }
 
-/* Laufende Tonfolgen weiterspielen */
+/* Continue the sequences being played */
 static void sid_update(void)
 {
     struct sid_step *s;
@@ -942,7 +1049,7 @@ void sid_quiet(void)
     term_push();
 }
 
-/* ---- Takt ---- */
+/* ---- Timing ---- */
 
 void st_frame(int ms)
 {
@@ -952,7 +1059,7 @@ void st_frame(int ms)
     now = st_ms();
     next += ms;
     if (next < now || next > now + ms)
-        next = now + (next < now ? 0 : ms);     /* zu spaet: nicht aufholen */
+        next = now + (next < now ? 0 : ms);     /* late: don't catch up */
     for (;;) {
         sid_update();
         rest = next - st_ms();
@@ -961,28 +1068,28 @@ void st_frame(int ms)
         nap(rest > SLICE ? SLICE : (int)rest);
     }
 }
-$$ENDE$$
-$ WRITE SYS$OUTPUT "QUALLEN.C"
-$ CREATE QUALLEN.C
-$ DECK/DOLLARS="$$ENDE$$"
+$$END$$
+$ WRITE SYS$OUTPUT "JELLYFISH.C"
+$ CREATE JELLYFISH.C
+$ DECK/DOLLARS="$$END$$"
 /*
- * QUALLEN.C - Quallenalarm: Weltraumquallen treiben auf das Riff zu.
- * Ein Spiel fuer SIDTERM mit SIDLIB.
+ * JELLYFISH.C - Jellyfish Alarm: space jellyfish drift towards the reef.
+ * A game for SIDTERM, using SIDLIB.
  *
- * Copyright (c) 2026 Humpelschnurz, MIT-Lizenz, siehe SIDLIB.TXT
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
  */
 #include <stdio.h>
 #include <string.h>
 #include "sidlib.h"
 
-#define FRAME      50           /* ms, also 20 Bilder je Sekunde */
-#define FINE       256          /* so viele Teile hat eine Zeile */
-#define TOP        1            /* erste Zeile des Spielfelds */
-#define REEF       23           /* Zeile des Riffs */
+#define FRAME      50           /* ms, that is 20 frames per second */
+#define FINE       256          /* parts per screen line */
+#define TOP        1            /* first line of the playing field */
+#define REEF       23           /* line of the reef */
 #define BOAT_Y     21
 #define BOAT_W     7
 #define BOATS      3
-#define EXTRA_BOAT 2500         /* alle so viele Punkte ein Boot dazu */
+#define EXTRA_BOAT 2500         /* one more boat every so many points */
 
 #define MAX_JELLY  24
 #define MAX_LARVA  8
@@ -990,10 +1097,10 @@ $ DECK/DOLLARS="$$ENDE$$"
 #define MAX_STING  8
 #define MAX_PUFF   10
 
-/* Arten */
-#define MOON       0            /* Mondqualle */
-#define FIRE       1            /* Feuerqualle, zerfaellt in zwei Larven */
-#define GLASS      2            /* Glasqualle, meist kaum zu sehen */
+/* Kinds */
+#define MOON       0            /* moon jelly */
+#define FIRE       1            /* fire jelly, splits into two larvae */
+#define GLASS      2            /* glass jelly, mostly hard to see */
 
 struct jelly { int alive, kind, group, place, x, y; };
 struct thing { int alive, x, y, dx, age; };
@@ -1006,9 +1113,9 @@ static int jellies, wave, boats, boat_x, boat_dir, twin, pulse, tick;
 static int base, wave_size;
 static long score, record = 0, next_boat;
 static int sound;
-static int leave = 0;           /* 1 = Q wurde gedrueckt */
+static int leave = 0;           /* 1 = Q was pressed */
 
-/* ---- Toene ---- */
+/* ---- Sounds ---- */
 
 static struct sid_step snd_shot[] = {
     { 110, 1500, 420, SID_SAWTOOTH }, { 0, 0, 0, 0 } };
@@ -1040,7 +1147,7 @@ static struct sid_step snd_over[] = {
     { 220, 247, 0, SID_PULSE }, { 800, 165, 110, SID_PULSE },
     { 0, 0, 0, 0 } };
 
-/* Stimme 1: Boot, Stimme 2: Treffer, Stimme 3: Quallen */
+/* Voice 1: boat, voice 2: hits, voice 3: jellyfish */
 static void sound_setup(void)
 {
     sid_quiet();
@@ -1051,17 +1158,17 @@ static void sound_setup(void)
     sid_env(3, 1, 6, 9, 5);
 }
 
-/* ---- Hilfen ---- */
+/* ---- Helpers ---- */
 
 static long seed = 4711;
 
-static int dice(int n)          /* 0 bis n-1 */
+static int dice(int n)          /* 0 to n-1 */
 {
     seed = (seed * 171L + 11213L) % 53125L;
     return (int)(seed * n / 53125L);
 }
 
-/* Sinus: 64 Schritte im Kreis, Ergebnis -64 bis 64 */
+/* Sine: 64 steps per circle, result -64 to 64 */
 static int wobble(int a)
 {
     static int quarter[] = { 0, 6, 12, 19, 24, 30, 36, 41, 45, 49, 53, 56,
@@ -1074,7 +1181,7 @@ static int wobble(int a)
     return a < 32 ? v : -v;
 }
 
-/* Rundet auch bei negativen Zahlen auf jeder Maschine gleich */
+/* Rounds negative numbers the same way on every machine */
 static int scaled(int v, int size)
 {
     return (v * size + 64 * 64 + 32) / 64 - 64;
@@ -1108,9 +1215,9 @@ static void points(int n)
     }
 }
 
-/* ---- Wellen ---- */
+/* ---- Waves ---- */
 
-/* Drei Formationen im Wechsel: Ketten, Ringe, Vorhaenge */
+/* Three formations in turn: chains, rings, curtains */
 static void jelly_place(struct jelly *j)
 {
     int row, g, p;
@@ -1119,17 +1226,17 @@ static void jelly_place(struct jelly *j)
     g = j->group;
     p = j->place;
     switch (wave % 3) {
-    case 1:                     /* Ketten, schlaengeln gegeneinander */
+    case 1:                     /* chains, winding against each other */
         j->x = 9 + p * 9 + scaled(wobble(tick / 2 + g * 32), 8);
         j->y = row + g * 5 + 1 + scaled(wobble(tick + p * 9), 1);
         break;
-    case 2:                     /* Ringe, drehen sich */
+    case 2:                     /* rings, turning */
         j->x = 12 + g * 25 + scaled(wobble(tick / 3), 3) +
                scaled(wobble((g & 1 ? -tick : tick) + p * 64 / 6 + 16), 9);
         j->y = row + 4 + scaled(wobble((g & 1 ? -tick : tick) +
                                        p * 64 / 6), 4);
         break;
-    default:                    /* Vorhaenge, schwingen unten weiter */
+    default:                    /* curtains, swinging wider below */
         j->x = 7 + g * 12 + scaled(wobble(tick - p * 8), (p + 1) * 2);
         j->y = row + p * 3;
         break;
@@ -1167,7 +1274,7 @@ static void wave_start(void)
     wave_size = jellies;
 }
 
-/* ---- Zeichnen ---- */
+/* ---- Drawing ---- */
 
 static void draw_jelly(struct jelly *j)
 {
@@ -1197,7 +1304,7 @@ static void draw_reef(void)
 {
     int x;
 
-    /* a = Karomuster, q = Strich */
+    /* a = checkerboard, q = line */
     for (x = 0; x < ST_COLS; x += 10)
         st_put(x, REEF, x % 20 ? "aaqqaaaaqa" : "aqaaaqqaaa",
                ST_GREEN | ST_GRAPH);
@@ -1213,10 +1320,10 @@ static void draw_all(int show_boat)
     st_clear();
     for (i = 0; i < 10; i++)
         st_put(star_x[i], star_y[i], ".", ST_BLUE);
-    sprintf(buf, "PUNKTE %05ld   REKORD %05ld   WELLE %-3d   BOOTE %-2d",
+    sprintf(buf, "SCORE %05ld   RECORD %05ld   WAVE %-3d   BOATS %-2d",
             score, record, wave, boats);
     st_put(1, 0, buf, ST_WHITE);
-    st_put(57, 0, pulse ? "SCHALLSTOSS: X" : "SCHALLSTOSS: -",
+    st_put(57, 0, pulse ? "SONIC BLAST: X" : "SONIC BLAST: -",
            pulse ? ST_GREEN | ST_BOLD : ST_WHITE);
     draw_reef();
     for (i = 0; i < MAX_JELLY; i++)
@@ -1248,7 +1355,7 @@ static void middle(int y, char *s, int attr)
     st_put((ST_COLS - (int)strlen(s)) / 2, y, s, attr);
 }
 
-/* ---- Ein Schritt des Spiels ---- */
+/* ---- One step of the game ---- */
 
 static void fire(void)
 {
@@ -1267,7 +1374,7 @@ static void fire(void)
     sid_play(1, snd_shot);
 }
 
-/* Schallstoss: draengt alle Quallen zurueck, einmal je Welle */
+/* Sonic blast: pushes all jellyfish back, once per wave */
 static void blast(void)
 {
     if (!pulse)
@@ -1349,7 +1456,7 @@ static int larva_left(void)
     return 0;
 }
 
-/* 1 = das Boot ist getroffen oder eine Qualle am Riff */
+/* 1 = the boat was hit or a jellyfish reached the reef */
 static int move_enemies(void)
 {
     struct thing *t;
@@ -1400,7 +1507,7 @@ static int move_enemies(void)
         if (puff[i].alive && ++puff[i].age > 6)
             puff[i].alive = 0;
 
-    /* Flaschenpost: 100 Punkte und eine Weile zwei Schuesse */
+    /* Message in a bottle: 100 points and double shots for a while */
     if (bottle.alive) {
         if (tick % 2 == 0)
             bottle.x += bottle.dx;
@@ -1413,7 +1520,7 @@ static int move_enemies(void)
     return hit;
 }
 
-/* Quallen blubbern, je weniger es sind, desto schneller */
+/* Jellyfish bubble, faster when there are fewer of them */
 static void bubble(void)
 {
     static int wait = 0, high = 0;
@@ -1425,9 +1532,9 @@ static void bubble(void)
     sid_play(3, high ? snd_blub : snd_blob);
 }
 
-/* ---- Tasten und Ablauf ---- */
+/* ---- Keys and flow of the game ---- */
 
-/* Bild n Takte stehen lassen; ausser Q gelten dabei keine Tasten */
+/* Keep the picture for n frames; only Q works meanwhile */
 static void linger(int n)
 {
     int c;
@@ -1441,9 +1548,9 @@ static void linger(int n)
     }
 }
 
-/* Ein Terminal meldet kein Loslassen einer Taste. Deshalb faehrt das Boot
-   nach einem Tastendruck weiter, bis eine andere Richtung oder Halt kommt.
-   0 = aufhoeren */
+/* A terminal does not report when a key is released. So the boat keeps
+   moving after a key press until another direction or stop is pressed.
+   0 = quit */
 static int keys(void)
 {
     int c;
@@ -1456,7 +1563,7 @@ static int keys(void)
         case ST_UP: case ' ': fire(); break;
         case 'x': case 'X': blast(); break;
         case 'p': case 'P':
-            middle(12, "  PAUSE - weiter mit einer Taste  ", ST_REVERSE);
+            middle(12, "  PAUSED - press any key  ", ST_REVERSE);
             st_show();
             while (st_key() == ST_NOKEY && !st_break())
                 st_frame(FRAME);
@@ -1483,12 +1590,12 @@ static void sink(void)
     }
     memset((char *)sting, 0, sizeof(sting));
     memset((char *)larva, 0, sizeof(larva));
-    base -= 8 * FINE;           /* Luft holen */
+    base -= 8 * FINE;           /* room to breathe */
     if (base < TOP * FINE)
         base = TOP * FINE;
 }
 
-/* 0 = Spieler hat aufgehoert */
+/* 0 = the player quit */
 static int game(void)
 {
     char buf[40];
@@ -1503,7 +1610,7 @@ static int game(void)
     for (wave = 1; ; wave++) {
         wave_start();
         draw_all(1);
-        sprintf(buf, "WELLE %d", wave);
+        sprintf(buf, "WAVE %d", wave);
         middle(17, buf, ST_YELLOW | ST_BOLD);
         sid_play(1, snd_wave);
         linger(30);
@@ -1543,8 +1650,8 @@ static int title(void)
     for (;;) {
         st_clear();
         draw_reef();
-        middle(3, "Q U A L L E N A L A R M", ST_CYAN | ST_BOLD);
-        middle(5, "Weltraumquallen treiben auf das Riff zu. Halte sie auf!",
+        middle(3, "J E L L Y F I S H   A L A R M", ST_CYAN | ST_BOLD);
+        middle(5, "Space jellyfish are drifting towards the reef. Stop them!",
                ST_WHITE);
         for (i = 0; i < 3; i++) {
             show[i].kind = i;
@@ -1553,18 +1660,18 @@ static int title(void)
             show[i].y = 7 + i * 3;
             draw_jelly(&show[i]);
         }
-        st_put(36, 7, "Mondqualle     10 Punkte", ST_WHITE);
-        st_put(36, 10, "Feuerqualle    20, zerfaellt in Larven", ST_WHITE);
-        st_put(36, 13, "Glasqualle     40, kaum zu sehen", ST_WHITE);
+        st_put(36, 7, "Moon jelly     10 points", ST_WHITE);
+        st_put(36, 10, "Fire jelly     20, splits into larvae", ST_WHITE);
+        st_put(36, 13, "Glass jelly    40, hard to see", ST_WHITE);
         st_put(27, 16, "[~~]=", ST_GREEN | ST_BOLD);
-        st_put(36, 16, "Flaschenpost  100 und Doppelschuss", ST_WHITE);
-        middle(18, "Pfeile oder A/D fahren, Pfeil runter oder S haelt an",
+        st_put(36, 16, "Bottle        100 and double shots", ST_WHITE);
+        middle(18, "Arrows or A/D move, down arrow or S stops",
                ST_WHITE);
-        middle(19, "Leertaste schiesst   X Schallstoss   P Pause   Q Ende",
+        middle(19, "Space shoots   X sonic blast   P pause   Q quit",
                ST_WHITE);
-        middle(21, "LEERTASTE STARTET", ST_YELLOW | ST_BOLD);
+        middle(21, "PRESS SPACE TO START", ST_YELLOW | ST_BOLD);
         if (!sound)
-            middle(22, "(ohne Ton: das Terminal ist nicht SIDTERM)", ST_BLUE);
+            middle(22, "(no sound: this terminal is not SIDTERM)", ST_BLUE);
         st_show();
         st_frame(FRAME * 2);
         tick += 2;
@@ -1587,31 +1694,31 @@ int main(void)
 {
     sound = st_open();
     if (sound == ST_NOTERM) {
-        printf("QUALLEN braucht ein Terminal.\n");
+        printf("JELLYFISH needs a terminal.\n");
         return 1;
     }
     sound = sound == ST_SOUND;
     while (title() && game()) {
         draw_all(0);
         middle(10, "                          ", ST_REVERSE);
-        middle(11, "   DAS RIFF IST VERLOREN  ", ST_REVERSE);
+        middle(11, "     THE REEF IS LOST     ", ST_REVERSE);
         middle(12, "                          ", ST_REVERSE);
         sid_play(1, snd_over);
         linger(60);
         sid_quiet();
     }
     st_close();
-    printf("Punkte: %ld   Rekord: %ld\n", score, record);
-    return 1;                   /* unter VMS heisst 1 "gut" */
+    printf("Score: %ld   Record: %ld\n", score, record);
+    return 1;                   /* 1 means success on VMS */
 }
-$$ENDE$$
-$ WRITE SYS$OUTPUT "TON.C"
-$ CREATE TON.C
-$ DECK/DOLLARS="$$ENDE$$"
+$$END$$
+$ WRITE SYS$OUTPUT "ORGAN.C"
+$ CREATE ORGAN.C
+$ DECK/DOLLARS="$$END$$"
 /*
- * TON.C - kleinstes Beispiel fuer SIDLIB: eine Tastatur als Orgel
+ * ORGAN.C - the smallest SIDLIB example: the keyboard as an organ
  *
- * Copyright (c) 2026 Humpelschnurz, MIT-Lizenz, siehe SIDLIB.TXT
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
  */
 #include <stdio.h>
 #include <string.h>
@@ -1634,13 +1741,13 @@ int main(void)
 
     c = st_open();
     if (c == ST_NOTERM) {
-        printf("TON braucht ein Terminal.\n");
+        printf("ORGAN needs a terminal.\n");
         return 1;
     }
-    st_put(5, 3, "SIDLIB - Orgel", ST_BOLD | ST_YELLOW);
-    st_put(5, 5, "A S D F G H J K  spielen, Leertaste = still, Q = Ende", 0);
+    st_put(5, 3, "SIDLIB - Organ", ST_BOLD | ST_YELLOW);
+    st_put(5, 5, "A S D F G H J K  play, space = silence, Q = quit", 0);
     if (c != ST_SOUND)
-        st_put(5, 7, "Das Terminal ist nicht SIDTERM, es bleibt still.", 0);
+        st_put(5, 7, "This terminal is not SIDTERM, so it stays silent.", 0);
     st_show();
 
     sid_volume(12);
@@ -1662,102 +1769,102 @@ int main(void)
             sid_on(1, hz[p - keys], SID_PULSE);
     }
     st_close();
-    return 1;                   /* unter VMS heisst 1 "gut" */
+    return 1;                   /* 1 means success on VMS */
 }
-$$ENDE$$
+$$END$$
 $ WRITE SYS$OUTPUT "SIDVAXC.OPT"
 $ CREATE SIDVAXC.OPT
-$ DECK/DOLLARS="$$ENDE$$"
+$ DECK/DOLLARS="$$END$$"
 SYS$SHARE:VAXCRTL.EXE/SHARE
-$$ENDE$$
+$$END$$
 $ WRITE SYS$OUTPUT "SIDDECC.OPT"
 $ CREATE SIDDECC.OPT
-$ DECK/DOLLARS="$$ENDE$$"
+$ DECK/DOLLARS="$$END$$"
 SYS$SHARE:DECC$SHR.EXE/SHARE
-$$ENDE$$
+$$END$$
 $ WRITE SYS$OUTPUT "SIDBUILD.COM"
 $ CREATE SIDBUILD.COM
-$ DECK/DOLLARS="$$ENDE$$"
-$! SIDBUILD.COM - SIDLIB.OLB, QUALLEN.EXE und TON.EXE bauen
+$ DECK/DOLLARS="$$END$$"
+$! SIDBUILD.COM - build SIDLIB.OLB, JELLYFISH.EXE and ORGAN.EXE
 $!
-$!   @SIDBUILD         sucht den Compiler selbst
-$!   @SIDBUILD VAXC    nimmt VAX C
-$!   @SIDBUILD DECC    nimmt DEC C
+$!   @SIDBUILD         finds the compiler itself
+$!   @SIDBUILD VAXC    uses VAX C
+$!   @SIDBUILD DECC    uses DEC C
 $!
-$ ALTES_VERZ = F$ENVIRONMENT("DEFAULT")
-$ ON WARNING THEN GOTO FEHLER
-$ ON CONTROL_Y THEN GOTO FEHLER
-$ PROZ = F$ENVIRONMENT("PROCEDURE")
-$ PROZ_DEV = F$PARSE(PROZ,,,"DEVICE")
-$ PROZ_DIR = F$PARSE(PROZ,,,"DIRECTORY")
-$ SET DEFAULT 'PROZ_DEV''PROZ_DIR'
+$ OLD_DIR = F$ENVIRONMENT("DEFAULT")
+$ ON WARNING THEN GOTO FAILED
+$ ON CONTROL_Y THEN GOTO FAILED
+$ PROC = F$ENVIRONMENT("PROCEDURE")
+$ PROC_DEV = F$PARSE(PROC,,,"DEVICE")
+$ PROC_DIR = F$PARSE(PROC,,,"DIRECTORY")
+$ SET DEFAULT 'PROC_DEV''PROC_DIR'
 $ COMPILER = F$EDIT(P1,"UPCASE,TRIM")
-$ HAT_DECC = 0
-$ HAT_VAXC = 0
-$ IF F$SEARCH("SYS$SYSTEM:DECC$COMPILER.EXE") .NES. "" THEN HAT_DECC = 1
-$ IF F$SEARCH("SYS$SYSTEM:VAXC.EXE") .NES. "" THEN HAT_VAXC = 1
-$ IF COMPILER .NES. "" THEN GOTO GEWAEHLT
-$ IF HAT_VAXC THEN COMPILER = "VAXC"
-$ IF HAT_DECC THEN COMPILER = "DECC"
-$ IF COMPILER .EQS. "" THEN GOTO KEIN_CC
-$GEWAEHLT:
-$ CCBEF = "CC"
-$ IF COMPILER .EQS. "DECC" THEN CCBEF = "CC/DECC/PREFIX=ALL"
-$ IF COMPILER .EQS. "VAXC" .AND. HAT_DECC THEN CCBEF = "CC/VAXC"
+$ HAVE_DECC = 0
+$ HAVE_VAXC = 0
+$ IF F$SEARCH("SYS$SYSTEM:DECC$COMPILER.EXE") .NES. "" THEN HAVE_DECC = 1
+$ IF F$SEARCH("SYS$SYSTEM:VAXC.EXE") .NES. "" THEN HAVE_VAXC = 1
+$ IF COMPILER .NES. "" THEN GOTO CHOSEN
+$ IF HAVE_VAXC THEN COMPILER = "VAXC"
+$ IF HAVE_DECC THEN COMPILER = "DECC"
+$ IF COMPILER .EQS. "" THEN GOTO NO_CC
+$CHOSEN:
+$ CCCMD = "CC"
+$ IF COMPILER .EQS. "DECC" THEN CCCMD = "CC/DECC/PREFIX=ALL"
+$ IF COMPILER .EQS. "VAXC" .AND. HAVE_DECC THEN CCCMD = "CC/VAXC"
 $ RTL = ""
-$ ZWEITE = ""
+$ SECOND = ""
 $ IF COMPILER .EQS. "VAXC" THEN RTL = ",SIDVAXC.OPT/OPTIONS"
 $ IF F$GETSYI("HW_MODEL") .GE. 1024 THEN GOTO AXP
-$ IF COMPILER .EQS. "DECC" THEN ZWEITE = ",SIDDECC.OPT/OPTIONS"
-$ GOTO UEBERSETZEN
+$ IF COMPILER .EQS. "DECC" THEN SECOND = ",SIDDECC.OPT/OPTIONS"
+$ GOTO COMPILE
 $!
 $AXP:
-$ CCBEF = "CC/STANDARD=RELAXED_ANSI89/PREFIX=ALL"
+$ CCCMD = "CC/STANDARD=RELAXED_ANSI89/PREFIX=ALL"
 $ RTL = ""
 $!
-$UEBERSETZEN:
-$ WRITE SYS$OUTPUT "Compiler: ",CCBEF
-$! Meldungen und Warnungen des Compilers halten den Bau nicht an
-$ ON ERROR THEN GOTO FEHLER
+$COMPILE:
+$ WRITE SYS$OUTPUT "Compiler: ",CCCMD
+$! Compiler messages and warnings do not stop the build
+$ ON ERROR THEN GOTO FAILED
 $ WRITE SYS$OUTPUT "  SIDLIB.C"
-$ 'CCBEF' SIDLIB.C
+$ 'CCCMD' SIDLIB.C
 $ LIBRARY/CREATE/OBJECT SIDLIB.OLB SIDLIB.OBJ
 $ I = 0
-$SCHLEIFE:
-$ M = F$ELEMENT(I,",","QUALLEN,TON")
-$ IF M .EQS. "," THEN GOTO FERTIG
+$NEXT:
+$ M = F$ELEMENT(I,",","JELLYFISH,ORGAN")
+$ IF M .EQS. "," THEN GOTO FINISHED
 $ WRITE SYS$OUTPUT "  ",M,".C"
-$ 'CCBEF' 'M'.C
+$ 'CCCMD' 'M'.C
 $ SET NOON
 $ LINK/EXECUTABLE='M'.EXE 'M',SIDLIB/LIBRARY'RTL'
-$ ERGEBNIS = $STATUS
-$ IF ERGEBNIS THEN GOTO GEBUNDEN
-$ IF ZWEITE .EQS. "" THEN GOTO FEHLER
-$! DECC$SHR fehlt evtl. in IMAGELIB, dann ausdruecklich nennen
-$ WRITE SYS$OUTPUT "Zweiter Versuch mit DECC$SHR ..."
-$ LINK/EXECUTABLE='M'.EXE 'M',SIDLIB/LIBRARY'ZWEITE'
-$ ERGEBNIS = $STATUS
-$ IF .NOT. ERGEBNIS THEN GOTO FEHLER
-$ RTL = ZWEITE
-$GEBUNDEN:
-$ ON ERROR THEN GOTO FEHLER
+$ RESULT = $STATUS
+$ IF RESULT THEN GOTO LINKED
+$ IF SECOND .EQS. "" THEN GOTO FAILED
+$! DECC$SHR may be missing in IMAGELIB, then name it explicitly
+$ WRITE SYS$OUTPUT "Second attempt with DECC$SHR ..."
+$ LINK/EXECUTABLE='M'.EXE 'M',SIDLIB/LIBRARY'SECOND'
+$ RESULT = $STATUS
+$ IF .NOT. RESULT THEN GOTO FAILED
+$ RTL = SECOND
+$LINKED:
+$ ON ERROR THEN GOTO FAILED
 $ I = I + 1
-$ GOTO SCHLEIFE
+$ GOTO NEXT
 $!
-$FERTIG:
-$ WRITE SYS$OUTPUT "Fertig. Spielen mit: RUN QUALLEN"
-$ SET DEFAULT 'ALTES_VERZ'
+$FINISHED:
+$ WRITE SYS$OUTPUT "Done. To play: RUN JELLYFISH"
+$ SET DEFAULT 'OLD_DIR'
 $ EXIT 1
 $!
-$KEIN_CC:
-$ WRITE SYS$OUTPUT "Kein C-Compiler gefunden (DEC C oder VAX C)."
+$NO_CC:
+$ WRITE SYS$OUTPUT "No C compiler found (DEC C or VAX C)."
 $!
-$FEHLER:
+$FAILED:
 $ SET NOON
-$ WRITE SYS$OUTPUT "SIDBUILD abgebrochen."
-$ SET DEFAULT 'ALTES_VERZ'
+$ WRITE SYS$OUTPUT "SIDBUILD aborted."
+$ SET DEFAULT 'OLD_DIR'
 $ EXIT 44
-$$ENDE$$
+$$END$$
 $ SET NOON
 $ @SIDBUILD 'P1'
 $ EXIT

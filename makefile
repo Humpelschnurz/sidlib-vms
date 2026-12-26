@@ -1,7 +1,7 @@
-# Nur fuer Tests unter Unix. Unter VMS: @SIDBUILD
+# Only for tests on Unix. On VMS: @SIDBUILD
 CFLAGS = -std=c89 -pedantic -Wall -Wextra -O2
-all: quallen ton
-quallen: quallen.c sidlib.c sidlib.h
-	$(CC) $(CFLAGS) -o quallen quallen.c sidlib.c
-ton: ton.c sidlib.c sidlib.h
-	$(CC) $(CFLAGS) -o ton ton.c sidlib.c
+all: jellyfish organ
+jellyfish: jellyfish.c sidlib.c sidlib.h
+	$(CC) $(CFLAGS) -o jellyfish jellyfish.c sidlib.c
+organ: organ.c sidlib.c sidlib.h
+	$(CC) $(CFLAGS) -o organ organ.c sidlib.c
