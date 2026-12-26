@@ -5,10 +5,13 @@ Eine kleine C-Bibliothek für Programme unter VAX/VMS, die im DECnet-Terminal
 Bildschirm, Tasten, Takt und Ton des SID 6581. Der Ton geht als unsichtbare
 Steuerfolge durch die Terminalleitung, der PC spielt ihn ab.
 
-Zwei Beispiele liegen dabei:
+Drei Beispiele liegen dabei:
 
 - **Jellyfish Alarm** (Quallenalarm), ein Reaktionsspiel mit 20 Bildern je Sekunde:
   Weltraumquallen treiben auf das Riff zu.
+- **Fog Fleet** (Nebelflotte), das alte Spiel mit Papier und Bleistift für
+  zwei: Jeder sitzt an einem Terminal derselben VAX und sucht die Flotte des
+  anderen im Nebel.
 - **ORGAN**, das kleinste Beispiel: die Tastatur als Orgel.
 
 [English version](README.md)
@@ -27,25 +30,27 @@ mit 9600 Baud ist das zu viel.
 
 ## Installieren unter VMS
 
-[`SIDLIB_2.COM`](SIDLIB_2.COM) als Textdatei auf die VAX kopieren. Die Datei
+[`SIDLIB_3.COM`](SIDLIB_3.COM) als Textdatei auf die VAX kopieren. Die Datei
 enthält alle Quellen, prüft sich selbst auf Übertragungsfehler und baut dann:
 
-    $ @SIDLIB_2             ! wahlweise mit VAXC oder DECC dahinter
+    $ @SIDLIB_3             ! wahlweise mit VAXC oder DECC dahinter
     $ RUN JELLYFISH
+    $ RUN FOGFLEET          ! zu zweit, jeder an einem Terminal
     $ RUN ORGAN
 
 Später neu bauen: `@SIDBUILD`
 
 ## Anleitung
 
-Alle Aufrufe, ein Grundgerüst für eigene Programme und die Tasten des Spiels
+Alle Aufrufe, ein Grundgerüst für eigene Programme und die Tasten der Spiele
 stehen in [liesmich.txt](liesmich.txt). Die Installationsdatei legt sie auch
 auf der VAX an, dazu die englische Fassung `SIDLIB.TXT`.
 
 ## Aus den Quellen
 
-- `python3 mkinstall.py 3` erzeugt `SIDLIB_3.COM` aus den Quellen.
+- `python3 mkinstall.py 4` erzeugt `SIDLIB_4.COM` aus den Quellen.
 - `make` baut die Beispiele zum Testen unter Linux.
+- `tests/duel.py` lässt zwei Spieler unter Linux gegeneinander antreten.
 - `tests/bot.py` spielt das Spiel unter Linux in einem Pseudoterminal,
   `tests/tempo.c` misst die Bilder je Sekunde, auch unter VMS.
 

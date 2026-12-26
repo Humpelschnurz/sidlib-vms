@@ -1,9 +1,9 @@
-$! SIDLIB_2.COM - C library for SIDTERM, and Jellyfish Alarm
+$! SIDLIB_3.COM - C library for SIDTERM, Jellyfish Alarm and Fog Fleet
 $! Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
-$!   @SIDLIB_2 [VAXC|DECC]
+$!   @SIDLIB_3 [VAXC|DECC]
 $ ON WARNING THEN GOTO INST_ABORT
-$ L_WANT = 001870
-$ C_WANT = 051453
+$ L_WANT = 003381
+$ C_WANT = 093271
 $!
 $! First check that this file arrived complete
 $ WRITE SYS$OUTPUT "Checking this file ..."
@@ -31,13 +31,14 @@ $INST_CREATE:
 $ WRITE SYS$OUTPUT "SIDLIB.TXT"
 $ CREATE SIDLIB.TXT
 $ DECK/DOLLARS="$$END$$"
-SIDLIB 2 - screen, keys and SID sound for C programs running in SIDTERM
+SIDLIB 3 - screen, keys and SID sound for C programs running in SIDTERM
 ======================================================================
 Deutsche Anleitung: LIESMICH.TXT
 
 INSTALLING
-  $ @SIDLIB_2               checks the file, creates the sources, builds
+  $ @SIDLIB_3               checks the file, creates the sources, builds
   $ RUN JELLYFISH           the game Jellyfish Alarm
+  $ RUN FOGFLEET            the game Fog Fleet for two players
   $ RUN ORGAN               a small example, an organ
   To build again: @SIDBUILD, add VAXC or DECC to choose the compiler.
 
@@ -129,6 +130,38 @@ JELLYFISH ALARM
   The message in a bottle at the top gives 100 points and 12 seconds of
   double shots. Every 2500 points earn another boat.
 
+FOG FLEET
+  The old pencil and paper game: two fleets search for each other in the
+  fog. Two players, each at a terminal of the same VAX. Neither needs a
+  special privilege, TMPMBX is enough, and every normal user has that.
+  Both start RUN FOGFLEET. One presses O to open a game, the other one
+  sees it in the list and joins with its number.
+  Placing:  arrows move, T turns, SPACE places, U undoes, A places the
+            rest at random. Ships must not touch, not even at corners.
+  Battle:   aim with the arrows or type a square such as C7 (0 = row 10),
+            SPACE fires. A hit gives another shot, water ends the turn.
+  R repaint, Q quit, N another battle at the end. The guest opens the
+  first battle, after that the loser of the last one.
+  ===  ship    ###  hit    o  water, shot at    .  water    grey  fog
+  Around a sunk ship the fog clears by itself.
+
+  If somebody installs FOGFLEET.EXE for all users: read and execute access
+  to the file is enough, the game writes no files.
+
+TWO PLAYERS IN YOUR OWN PROGRAMS (pairlib.h, also in SIDLIB.OLB)
+  Connects two programs and passes short texts between them.
+  pr_init(number)      number of your game, 1 to 50, the same on both sides
+  pr_open()            offers a game, 0 = failed
+  pr_list(list, max)   finds open games: list[i].where and list[i].who
+  pr_join(where)       joins one, 0 = failed
+  pr_recv(text)        1 = a message has arrived. Never waits. Call it
+                       regularly, it also moves pr_state on
+  pr_send(text)        up to 99 characters, 0 = failed
+  pr_state()           PR_NONE PR_WAITING PR_JOINING PR_LINKED PR_LOST
+  pr_close()           ends the connection
+  pr_where()           number of your own game
+  pr_error()           why pr_open or pr_join failed
+
 LICENSE
   MIT License
 
@@ -155,13 +188,14 @@ $$END$$
 $ WRITE SYS$OUTPUT "LIESMICH.TXT"
 $ CREATE LIESMICH.TXT
 $ DECK/DOLLARS="$$END$$"
-SIDLIB 2 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+SIDLIB 3 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
 ====================================================================
 English manual: SIDLIB.TXT
 
 INSTALLIEREN
-  $ @SIDLIB_2               prueft die Datei, legt die Quellen an, baut
+  $ @SIDLIB_3               prueft die Datei, legt die Quellen an, baut
   $ RUN JELLYFISH           das Spiel Jellyfish Alarm (Quallenalarm)
+  $ RUN FOGFLEET            das Spiel Fog Fleet (Nebelflotte) zu zweit
   $ RUN ORGAN               kleines Beispiel, eine Orgel
   Neu bauen: @SIDBUILD, wahlweise mit VAXC oder DECC dahinter.
 
@@ -254,6 +288,40 @@ JELLYFISH ALARM (QUALLENALARM)
   P Pause, R Bild neu malen, Q Ende
   Die Flaschenpost oben bringt 100 Punkte und 12 Sekunden Doppelschuss.
   Alle 2500 Punkte gibt es ein Boot dazu.
+
+FOG FLEET (NEBELFLOTTE)
+  Das alte Spiel mit Papier und Bleistift: Zwei Flotten suchen einander im
+  Nebel. Zwei Spieler, jeder an einem Terminal derselben VAX. Besondere
+  Rechte braucht keiner, TMPMBX genuegt, und das hat jeder Benutzer.
+  Beide starten RUN FOGFLEET. Einer eroeffnet mit O, der andere sieht das
+  Spiel in der Liste und steigt mit der Ziffer davor ein.
+  Aufstellen: Pfeile bewegen, T dreht, Leertaste setzt, U nimmt zurueck,
+              A setzt den Rest zufaellig. Schiffe duerfen sich nicht
+              beruehren, auch nicht ueber Eck.
+  Gefecht:    mit den Pfeilen zielen oder ein Feld wie C7 tippen (0 ist
+              Zeile 10), Leertaste schiesst. Nach einem Treffer darf man
+              noch einmal, bei Wasser ist der andere dran.
+  R Bild neu malen, Q Ende, N am Schluss ein neues Gefecht. Das erste
+  beginnt der Gast, jedes weitere der Verlierer des letzten.
+  ===  Schiff   ###  Treffer   o  beschossen, Wasser   .  Wasser
+  grau Nebel. Um ein versenktes Schiff lichtet er sich von selbst.
+
+  Soll FOGFLEET.EXE fuer alle Benutzer bereitliegen, genuegt das Recht zum
+  Lesen und Ausfuehren; das Spiel legt keine Dateien an.
+
+ZWEI SPIELER IN EIGENEN PROGRAMMEN (pairlib.h, auch in SIDLIB.OLB)
+  Verbindet zwei Programme und reicht kurze Texte zwischen ihnen durch.
+  pr_init(nummer)      Nummer des Spiels, 1 bis 50, auf beiden Seiten gleich
+  pr_open()            eroeffnet ein Spiel, 0 = misslungen
+  pr_list(liste, max)  sucht offene Spiele: liste[i].where, liste[i].who
+  pr_join(where)       steigt ein, 0 = misslungen
+  pr_recv(text)        1 = Nachricht da. Wartet nie. Regelmaessig aufrufen,
+                       das bringt auch pr_state voran
+  pr_send(text)        hoechstens 99 Zeichen, 0 = misslungen
+  pr_state()           PR_NONE PR_WAITING PR_JOINING PR_LINKED PR_LOST
+  pr_close()           beendet die Verbindung
+  pr_where()           Nummer des eigenen Spiels
+  pr_error()           warum pr_open oder pr_join misslang
 
 LIZENZ
   MIT License, Copyright (c) 2026 Humpelschnurz.
@@ -1069,6 +1137,565 @@ void st_frame(int ms)
     }
 }
 $$END$$
+$ WRITE SYS$OUTPUT "PAIRLIB.H"
+$ CREATE PAIRLIB.H
+$ DECK/DOLLARS="$$END$$"
+/*
+ * PAIRLIB.H - connects two programs, for games with two players
+ *
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
+ */
+#ifndef PAIRLIB_H
+#define PAIRLIB_H
+
+/* Pass this to pr_init, a different number for every game: 1 to 50 */
+#define PR_FOGFLEET 1
+
+#define PR_TEXT 100             /* longest message, including the 0 */
+
+/* Result of pr_state */
+#define PR_NONE     0           /* no connection */
+#define PR_WAITING  1           /* pr_open: nobody has joined yet */
+#define PR_JOINING  2           /* pr_join: no answer yet */
+#define PR_LINKED   3           /* connected */
+#define PR_LOST     4           /* the other side is gone or refused */
+
+struct pr_game {
+    char where[32];             /* for pr_join */
+    char who[32];               /* user who opened it */
+};
+
+void  pr_init(int game);
+int   pr_list(struct pr_game *list, int max);   /* open games */
+int   pr_open(void);            /* offer a game, 0 = failed */
+int   pr_join(char *where);     /* join a game, 0 = failed */
+int   pr_state(void);
+int   pr_send(char *text);      /* 0 = failed */
+int   pr_recv(char *text);      /* 0 = no message. Never waits */
+void  pr_close(void);
+char *pr_where(void);           /* number of the own game */
+char *pr_error(void);           /* why pr_open or pr_join failed */
+
+#endif
+$$END$$
+$ WRITE SYS$OUTPUT "PAIRLIB.C"
+$ CREATE PAIRLIB.C
+$ DECK/DOLLARS="$$END$$"
+/*
+ * PAIRLIB.C - connects two programs, for games with two players
+ *
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
+ *
+ * On VMS each player owns a temporary mailbox and writes into the one of
+ * the other player. This needs no privilege except TMPMBX. Games are found
+ * by the message size of their mailbox, which is different for every game.
+ * On Unix, for tests, sockets take the place of the mailboxes.
+ *
+ * The first character of each message is its kind:
+ *   H hello, followed by the mailbox of the sender    Y accepted
+ *   N refused, already playing                        B bye
+ *   D data, followed by the text
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include "pairlib.h"
+
+/* Detect VMS: VAX C or DEC C (VAX, AXP) */
+#ifdef VMS
+#define ON_VMS 1
+#else
+#ifdef VAXC
+#define ON_VMS 1
+#else
+#ifdef __VMS
+#define ON_VMS 1
+#endif
+#endif
+#endif
+
+#define RAW 256                 /* room for one message */
+#define JOIN_SECS 6             /* wait this long for the answer */
+
+static int state = PR_NONE;
+static int game_id = 0;
+static char own[32] = "";       /* own mailbox */
+static char error[80] = "";
+static unsigned int peer = 0;   /* process on the other side */
+static time_t since = 0;        /* start of joining, last check */
+
+#ifdef ON_VMS
+#include <iodef.h>
+#include <descrip.h>
+#include <dvidef.h>
+extern int sys$assign();
+extern int sys$crembx();
+extern int sys$dassgn();
+extern int sys$device_scan();
+extern int sys$getdviw();
+extern int sys$idtoasc();
+extern int sys$qiow();
+extern int sys$setrwm();
+
+#define SIZE_BASE 1720          /* message size: this + number of the game */
+#define QUOTA 2000              /* bytes the mailbox can hold */
+
+static unsigned short in_chan = 0, out_chan = 0;
+
+static void set_desc(struct dsc$descriptor_s *d, char *text, int len)
+{
+    d->dsc$w_length = len;
+    d->dsc$b_dtype = DSC$K_DTYPE_T;
+    d->dsc$b_class = DSC$K_CLASS_S;
+    d->dsc$a_pointer = text;
+}
+
+/* One number about a device, -1 = not available */
+static int device_info(int chan, char *name, int code)
+{
+    struct { unsigned short len, code; int *buf, *ret; int end; } item;
+    struct dsc$descriptor_s dev;
+    unsigned short iosb[4];
+    int value, status;
+
+    value = 0;
+    item.len = 4;
+    item.code = code;
+    item.buf = &value;
+    item.ret = 0;
+    item.end = 0;
+    if (name != NULL) {
+        set_desc(&dev, name, strlen(name));
+        status = sys$getdviw(0, 0, &dev, &item, iosb, 0, 0, 0);
+    } else {
+        status = sys$getdviw(0, chan, 0, &item, iosb, 0, 0, 0);
+    }
+    return (status & 1) && (iosb[0] & 1) ? value : -1;
+}
+
+static void user_name(int uic, char *text)
+{
+    struct dsc$descriptor_s d;
+    unsigned short len;
+
+    len = 0;
+    set_desc(&d, text, 31);
+    if (sys$idtoasc(uic, &len, &d, 0, 0, 0) & 1)
+        text[len] = 0;
+    else
+        sprintf(text, "[%o,%o]", uic >> 16 & 0xFFFF, uic & 0xFFFF);
+}
+
+static int box_list(struct pr_game *list, int max)
+{
+    static char pattern[] = "*MBA*";
+    struct dsc$descriptor_s want, found;
+    unsigned int context[2];
+    unsigned short len;
+    char name[65], *p;
+    int n;
+
+    n = 0;
+    context[0] = context[1] = 0;
+    set_desc(&want, pattern, sizeof(pattern) - 1);
+    set_desc(&found, name, 64);
+    while (n < max &&
+           (sys$device_scan(&found, &len, &want, 0, context) & 1)) {
+        name[len] = 0;
+        p = strrchr(name, 'A');
+        if (p == NULL ||
+            device_info(0, name, DVI$_DEVBUFSIZ) != SIZE_BASE + game_id ||
+            device_info(0, name, DVI$_REFCNT) != 1)
+            continue;           /* not ours, or somebody has joined */
+        sprintf(list[n].where, "%d", atoi(p + 1));
+        if (strcmp(list[n].where, own) == 0)
+            continue;
+        user_name(device_info(0, name, DVI$_OWNUIC), list[n].who);
+        n++;
+    }
+    return n;
+}
+
+static int box_create(void)
+{
+    int status;
+
+    /* Protection 0: every user may read and write */
+    status = sys$crembx(0, &in_chan, SIZE_BASE + game_id, QUOTA, 0, 0, 0);
+    if (!(status & 1)) {
+        in_chan = 0;
+        sprintf(error, "Cannot create a mailbox, status %%X%08X", status);
+        return 0;
+    }
+    sprintf(own, "%d", device_info(in_chan, NULL, DVI$_UNIT));
+    return 1;
+}
+
+/* Channel to a mailbox of this game, 0 = failed */
+static int box_find(char *where)
+{
+    struct dsc$descriptor_s dev;
+    unsigned short chan;
+    char name[32];
+
+    sprintf(name, "_MBA%d:", atoi(where));
+    set_desc(&dev, name, strlen(name));
+    chan = 0;
+    if (!(sys$assign(&dev, &chan, 0, 0) & 1))
+        return 0;
+    if (device_info(chan, NULL, DVI$_DEVBUFSIZ) == SIZE_BASE + game_id)
+        return chan;
+    (void)sys$dassgn(chan);
+    return 0;
+}
+
+static int box_write(int chan, char *text)
+{
+    unsigned short iosb[4];
+    int status;
+
+    /* A full mailbox must not stop the program */
+    (void)sys$setrwm(1);
+    status = sys$qiow(0, chan, IO$_WRITEVBLK | IO$M_NOW, iosb, 0, 0,
+                      text, strlen(text), 0, 0, 0, 0);
+    (void)sys$setrwm(0);
+    return (status & 1) && (iosb[0] & 1);
+}
+
+static int box_connect(char *where)
+{
+    out_chan = box_find(where);
+    return out_chan != 0;
+}
+
+static int box_send(char *text)
+{
+    return box_write(out_chan, text);
+}
+
+static void box_refuse(char *where)
+{
+    int chan;
+
+    chan = box_find(where);
+    if (chan == 0)
+        return;
+    (void)box_write(chan, "N");
+    (void)sys$dassgn(chan);
+}
+
+/* Next message and its sender, -1 = none */
+static int box_read(char *buf, unsigned int *sender)
+{
+    unsigned short iosb[4];
+    int status;
+
+    status = sys$qiow(0, in_chan, IO$_READVBLK | IO$M_NOW, iosb, 0, 0,
+                      buf, RAW - 1, 0, 0, 0, 0);
+    if (!(status & 1) || !(iosb[0] & 1))
+        return -1;
+    buf[iosb[1]] = 0;
+    *sender = iosb[2] | (unsigned int)iosb[3] << 16;
+    return iosb[1];
+}
+
+/* The mailbox of the other side stays as long as we use it, but then its
+   owner is missing among the users */
+static int box_gone(void)
+{
+    return device_info(out_chan, NULL, DVI$_REFCNT) < 2;
+}
+
+/* Nobody else can see that the game is taken: VMS counts the users */
+static void box_taken(void)
+{
+}
+
+static void box_close(void)
+{
+    if (out_chan != 0)
+        (void)sys$dassgn(out_chan);
+    if (in_chan != 0)
+        (void)sys$dassgn(in_chan);
+    in_chan = out_chan = 0;
+}
+#else
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#include <dirent.h>
+
+static int in_fd = -1, out_fd = -1;
+
+static void set_name(struct sockaddr_un *a, char *where)
+{
+    memset((char *)a, 0, sizeof(*a));
+    a->sun_family = AF_UNIX;
+    sprintf(a->sun_path, "/tmp/pair%d.%d", game_id, atoi(where));
+}
+
+static int box_find(char *where)
+{
+    struct sockaddr_un a;
+    int fd;
+
+    set_name(&a, where);
+    fd = socket(AF_UNIX, SOCK_DGRAM, 0);
+    if (fd >= 0 && connect(fd, (struct sockaddr *)&a, sizeof(a)) == 0)
+        return fd;
+    if (fd >= 0)
+        close(fd);
+    return -1;
+}
+
+static int box_list(struct pr_game *list, int max)
+{
+    char prefix[16];
+    struct dirent *e;
+    DIR *d;
+    int n, fd;
+
+    n = 0;
+    sprintf(prefix, "pair%d.", game_id);
+    d = opendir("/tmp");
+    while (d != NULL && n < max && (e = readdir(d)) != NULL) {
+        if (strncmp(e->d_name, prefix, strlen(prefix)) != 0)
+            continue;
+        sprintf(list[n].where, "%d", atoi(e->d_name + strlen(prefix)));
+        fd = box_find(list[n].where);
+        if (fd < 0 || strcmp(list[n].where, own) == 0) {
+            if (fd >= 0)
+                close(fd);
+            continue;
+        }
+        close(fd);
+        strcpy(list[n++].who, "UNIX");
+    }
+    if (d != NULL)
+        closedir(d);
+    return n;
+}
+
+static int box_create(void)
+{
+    struct sockaddr_un a;
+
+    sprintf(own, "%d", (int)getpid());
+    set_name(&a, own);
+    unlink(a.sun_path);
+    in_fd = socket(AF_UNIX, SOCK_DGRAM, 0);
+    if (in_fd >= 0 && bind(in_fd, (struct sockaddr *)&a, sizeof(a)) == 0)
+        return 1;
+    strcpy(error, "Cannot create a socket");
+    return 0;
+}
+
+static int box_connect(char *where)
+{
+    out_fd = box_find(where);
+    return out_fd >= 0;
+}
+
+static int box_send(char *text)
+{
+    return send(out_fd, text, strlen(text), MSG_DONTWAIT) >= 0;
+}
+
+static void box_refuse(char *where)
+{
+    int fd;
+
+    fd = box_find(where);
+    if (fd >= 0) {
+        (void)send(fd, "N", 1, MSG_DONTWAIT);
+        close(fd);
+    }
+}
+
+static int box_read(char *buf, unsigned int *sender)
+{
+    long n;
+
+    *sender = 0;
+    n = recv(in_fd, buf, RAW - 1, MSG_DONTWAIT);
+    if (n < 0)
+        return -1;
+    buf[n] = 0;
+    return (int)n;
+}
+
+static int box_gone(void)
+{
+    return !box_send("K");      /* unknown kinds are ignored */
+}
+
+static void box_taken(void)
+{
+    struct sockaddr_un a;
+
+    set_name(&a, own);
+    unlink(a.sun_path);
+}
+
+static void box_close(void)
+{
+    if (in_fd >= 0) {
+        box_taken();
+        close(in_fd);
+    }
+    if (out_fd >= 0)
+        close(out_fd);
+    in_fd = out_fd = -1;
+}
+#endif
+
+/* ---- The same on every system ---- */
+
+void pr_init(int game)
+{
+    pr_close();
+    game_id = game;
+}
+
+int pr_list(struct pr_game *list, int max)
+{
+    return box_list(list, max);
+}
+
+static int start(void)
+{
+    pr_close();
+    error[0] = 0;
+    peer = 0;
+    if (box_create())
+        return 1;
+    pr_close();
+    return 0;
+}
+
+int pr_open(void)
+{
+    if (!start())
+        return 0;
+    state = PR_WAITING;
+    return 1;
+}
+
+int pr_join(char *where)
+{
+    char buf[40];
+
+    if (!start())
+        return 0;
+    sprintf(buf, "H%s", own);
+    if (!box_connect(where) || !box_send(buf)) {
+        pr_close();
+        strcpy(error, "This game does not exist any more");
+        return 0;
+    }
+    since = time(NULL);
+    state = PR_JOINING;
+    return 1;
+}
+
+int pr_send(char *text)
+{
+    char buf[PR_TEXT + 1];
+
+    if (state != PR_LINKED || strlen(text) >= PR_TEXT)
+        return 0;
+    buf[0] = 'D';
+    strcpy(buf + 1, text);
+    return box_send(buf);
+}
+
+static void hello(char *where, unsigned int sender)
+{
+    if (state != PR_WAITING) {
+        box_refuse(where);
+    } else if (box_connect(where)) {
+        if (box_send("Y")) {
+            peer = sender;
+            since = time(NULL);
+            state = PR_LINKED;
+            box_taken();
+        }
+    }
+}
+
+int pr_recv(char *text)
+{
+    char buf[RAW];
+    unsigned int sender;
+    int gone;
+
+    gone = 0;
+    while (state == PR_WAITING || state == PR_JOINING ||
+           state == PR_LINKED) {
+        if (box_read(buf, &sender) < 0) {
+            if (gone) {
+                state = PR_LOST;
+            } else if (state == PR_JOINING) {
+                if (time(NULL) - since <= JOIN_SECS)
+                    return 0;
+                state = PR_LOST;
+            } else if (state == PR_LINKED && time(NULL) != since) {
+                since = time(NULL);
+                gone = box_gone();      /* read what is left first */
+            } else {
+                return 0;
+            }
+        } else if (buf[0] == 'H') {
+            hello(buf + 1, sender);
+            if (state == PR_LINKED)
+                return 0;       /* let the caller notice it first */
+        } else if (state == PR_JOINING) {
+            if (buf[0] == 'Y') {
+                peer = sender;
+                state = PR_LINKED;
+                box_taken();
+                return 0;
+            } else if (buf[0] == 'N') {
+                state = PR_LOST;
+            }
+        } else if (state == PR_LINKED && sender == peer) {
+            if (buf[0] == 'B') {
+                state = PR_LOST;
+            } else if (buf[0] == 'D' && strlen(buf + 1) < PR_TEXT) {
+                strcpy(text, buf + 1);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+int pr_state(void)
+{
+    return state;
+}
+
+void pr_close(void)
+{
+    if (state == PR_LINKED)
+        (void)box_send("B");
+    box_close();
+    own[0] = 0;
+    state = PR_NONE;
+}
+
+char *pr_where(void)
+{
+    return own;
+}
+
+char *pr_error(void)
+{
+    return error;
+}
+$$END$$
 $ WRITE SYS$OUTPUT "JELLYFISH.C"
 $ CREATE JELLYFISH.C
 $ DECK/DOLLARS="$$END$$"
@@ -1712,6 +2339,888 @@ int main(void)
     return 1;                   /* 1 means success on VMS */
 }
 $$END$$
+$ WRITE SYS$OUTPUT "FOGFLEET.C"
+$ CREATE FOGFLEET.C
+$ DECK/DOLLARS="$$END$$"
+/*
+ * FOGFLEET.C - Fog Fleet: two fleets search for each other in the fog.
+ * The old pencil and paper game for two players at two terminals.
+ * Uses SIDLIB for screen, keys and sound, PAIRLIB for the connection.
+ *
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include "sidlib.h"
+#include "pairlib.h"
+
+#define FRAME   50              /* ms */
+#define SIZE    10              /* squares per side */
+#define SHIPS   7
+#define NAME    12
+#define FLIGHT  14              /* frames until a shell arrives */
+#define BURST   12              /* frames of splash or explosion */
+#define GRID_Y  5               /* screen line of the first row */
+#define OWN_X   5               /* screen column of the first square */
+#define FOE_X   45
+
+/* Phases */
+#define PLACING 1               /* arranging the ships */
+#define READY   2               /* waiting for the other fleet */
+#define BATTLE  3
+#define OVER    4
+
+/* A square: what is known about it */
+#define FOG     0
+#define SPLASH  1               /* shot into the water */
+#define CLEAR   2               /* must be water, next to a sunk ship */
+#define HIT     3
+
+struct ship { int x, y, down, len, hits, there; };
+
+static int lengths[SHIPS] = { 5, 4, 3, 3, 2, 2, 2 };
+static struct ship own[SHIPS], foe[SHIPS];
+static int own_map[SIZE][SIZE], foe_map[SIZE][SIZE];
+
+static int phase, my_turn, cur_x, cur_y, tick;
+static int placing, down;       /* ship being placed and its direction */
+static int foe_ready, foe_again, again, guest, rounds;
+static int wins, losses, won;
+static int side, shot_x, shot_y, flight, burst, asked, result;
+static int asking;              /* 1 = "really leave?" */
+static char me[NAME + 1], other[NAME + 1], note[81];
+static int sound;
+static int leave = 0;           /* 1 = end the program */
+
+/* ---- Sounds ---- */
+
+static struct sid_step snd_horn[] = {
+    { 900, 98, 0, SID_SAWTOOTH }, { 350, 0, 0, 0 },
+    { 1300, 73, 0, SID_SAWTOOTH }, { 0, 0, 0, 0 } };
+static struct sid_step snd_shell[] = {
+    { 80, 700, 200, SID_NOISE }, { 600, 1900, 420, SID_TRIANGLE },
+    { 0, 0, 0, 0 } };
+static struct sid_step snd_splash[] = {
+    { 90, 3200, 1500, SID_NOISE }, { 260, 1500, 500, SID_NOISE },
+    { 0, 0, 0, 0 } };
+static struct sid_step snd_boom[] = {
+    { 120, 1100, 500, SID_NOISE }, { 450, 500, 110, SID_NOISE },
+    { 0, 0, 0, 0 } };
+static struct sid_step snd_sink[] = {
+    { 300, 0, 0, 0 }, { 1100, 260, 45, SID_SAWTOOTH }, { 0, 0, 0, 0 } };
+static struct sid_step snd_turn[] = {
+    { 90, 1047, 0, SID_TRIANGLE }, { 160, 1397, 0, SID_TRIANGLE },
+    { 0, 0, 0, 0 } };
+static struct sid_step snd_set[] = {
+    { 60, 220, 160, SID_PULSE }, { 0, 0, 0, 0 } };
+static struct sid_step snd_no[] = {
+    { 110, 92, 0, SID_PULSE }, { 0, 0, 0, 0 } };
+static struct sid_step snd_won[] = {
+    { 140, 392, 0, SID_PULSE }, { 140, 523, 0, SID_PULSE },
+    { 140, 659, 0, SID_PULSE }, { 280, 784, 0, SID_PULSE },
+    { 140, 698, 0, SID_PULSE }, { 600, 1047, 0, SID_PULSE },
+    { 0, 0, 0, 0 } };
+static struct sid_step snd_lost[] = {
+    { 300, 294, 0, SID_PULSE }, { 300, 262, 0, SID_PULSE },
+    { 300, 233, 0, SID_PULSE }, { 1000, 147, 110, SID_PULSE },
+    { 0, 0, 0, 0 } };
+
+/* Voice 1: signals, voice 2: hits, voice 3: fog horn and sinking */
+static void sound_setup(void)
+{
+    sid_quiet();
+    sid_volume(13);
+    sid_pulse(1, 1600);
+    sid_env(1, 1, 7, 8, 6);
+    sid_env(2, 0, 8, 9, 9);
+    sid_env(3, 6, 4, 12, 9);
+    sid_filter(420, 6, 4, SID_LOWPASS);
+}
+
+/* ---- Helpers ---- */
+
+static long seed = 1;
+
+static int dice(int n)          /* 0 to n-1 */
+{
+    seed = (seed * 171L + 11213L) % 53125L;
+    return (int)(seed * n / 53125L);
+}
+
+static void middle(int y, char *s, int attr)
+{
+    st_put((ST_COLS - (int)strlen(s)) / 2, y, s, attr);
+}
+
+/* Name of a square, such as C7 */
+static char *square(int x, int y)
+{
+    static char buf[32];
+
+    sprintf(buf, "%c%d", 'A' + x, y + 1);
+    return buf;
+}
+
+static int inside(int x, int y)
+{
+    return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
+}
+
+/* ---- Fleets ---- */
+
+/* Index of the ship on a square, -1 = none */
+static int ship_at(struct ship *f, int x, int y)
+{
+    int i, dx, dy;
+
+    for (i = 0; i < SHIPS; i++, f++) {
+        if (!f->there)
+            continue;
+        dx = x - f->x;
+        dy = y - f->y;
+        if (f->down ? dx == 0 && dy >= 0 && dy < f->len :
+                      dy == 0 && dx >= 0 && dx < f->len)
+            return i;
+    }
+    return -1;
+}
+
+/* Ships must not touch each other, not even at the corners */
+static int fits(int x, int y, int dn, int len)
+{
+    int i, j, ex, ey;
+
+    ex = dn ? x : x + len - 1;
+    ey = dn ? y + len - 1 : y;
+    if (!inside(x, y) || !inside(ex, ey))
+        return 0;
+    for (j = y - 1; j <= ey + 1; j++)
+        for (i = x - 1; i <= ex + 1; i++)
+            if (ship_at(own, i, j) >= 0)
+                return 0;
+    return 1;
+}
+
+static void put_ship(struct ship *s, int x, int y, int dn, int len)
+{
+    s->x = x;
+    s->y = y;
+    s->down = dn;
+    s->len = len;
+    s->hits = 0;
+    s->there = 1;
+}
+
+/* Places the remaining ships at random */
+static void put_rest(void)
+{
+    int from, tries, x, y, d;
+
+    from = placing;
+    for (tries = 0; placing < SHIPS; tries++) {
+        if (tries > 400) {      /* no room left: start again */
+            if (tries > 4000)
+                from = 0;
+            while (placing > from)
+                own[--placing].there = 0;
+            if (tries > 4000)
+                tries = 0;
+        }
+        x = dice(SIZE);
+        y = dice(SIZE);
+        d = dice(2);
+        if (fits(x, y, d, lengths[placing])) {
+            put_ship(&own[placing], x, y, d, lengths[placing]);
+            placing++;
+        }
+    }
+}
+
+/* 1 = every ship is sunk. Of the other fleet only sunk ships are known */
+static int all_sunk(struct ship *f)
+{
+    int i;
+
+    for (i = 0; i < SHIPS; i++)
+        if (!f[i].there || f[i].hits < f[i].len)
+            return 0;
+    return 1;
+}
+
+/* ---- Drawing ---- */
+
+/* Part p of a ship, three characters wide */
+static char *hull(struct ship *s, int p)
+{
+    if (s->down)
+        return p == 0 ? "/^\\" : p == s->len - 1 ? "\\_/" : "|=|";
+    return p == 0 ? "<==" : p == s->len - 1 ? "==>" : "=O=";
+}
+
+static void draw_part(struct ship *f, int i, int x, int y, int sx, int attr)
+{
+    st_put(sx + x * 3, GRID_Y + y,
+           hull(&f[i], f[i].down ? y - f[i].y : x - f[i].x), attr);
+}
+
+/* Shell in the air, then splash or explosion */
+static void draw_shot(int sx)
+{
+    static char *fly[] = { " . ", " o ", " O " };
+    static char *water[] = { " * ", "\\|/", "( )", "~ ~" };
+    static char *fire[] = { " * ", "*#*", "###", "\\#/" };
+    int x, y;
+
+    x = sx + shot_x * 3;
+    y = GRID_Y + shot_y;
+    if (flight > 0)
+        st_put(x, y, fly[(FLIGHT - flight) * 3 / FLIGHT % 3],
+               ST_YELLOW | ST_BOLD | ST_REVERSE);
+    else if (burst > 0 && result == 0)
+        st_put(x, y, water[(BURST - burst) * 4 / BURST % 4],
+               ST_CYAN | ST_BOLD);
+    else if (burst > 0)
+        st_put(x, y, fire[(BURST - burst) * 4 / BURST % 4],
+               ST_YELLOW | ST_BOLD | (burst & 2 ? ST_REVERSE : 0));
+}
+
+static void draw_fleet(int sx, struct ship *f)
+{
+    static char bars[] = "=====", gone[] = "xxxxx";
+    int i, x, sunk;
+
+    x = sx - 1;
+    for (i = 0; i < SHIPS; i++) {
+        sunk = f[i].there && f[i].hits >= f[i].len;
+        st_put(x, GRID_Y + SIZE + 1, sunk ? gone + 5 - lengths[i] :
+               bars + 5 - lengths[i], sunk ? ST_RED : ST_GREEN | ST_BOLD);
+        x += lengths[i] + 1;
+    }
+}
+
+static void draw_grid(int sx, int map[SIZE][SIZE], struct ship *f, int mine)
+{
+    char buf[8];
+    int x, y, i, px, c;
+
+    for (i = 0; i < SIZE; i++) {
+        sprintf(buf, "%c", 'A' + i);
+        st_put(sx + i * 3 + 1, GRID_Y - 1, buf, ST_WHITE);
+        sprintf(buf, "%2d", i + 1);
+        st_put(sx - 3, GRID_Y + i, buf, ST_WHITE);
+    }
+    for (y = 0; y < SIZE; y++)
+        for (x = 0; x < SIZE; x++) {
+            px = sx + x * 3;
+            c = map[y][x];
+            i = ship_at(f, x, y);
+            if (i >= 0 && (mine || f[i].hits >= f[i].len || phase == OVER))
+                draw_part(f, i, x, y, sx, c != HIT ? ST_GREEN | ST_BOLD :
+                          f[i].hits >= f[i].len ? ST_RED :
+                          ST_RED | ST_BOLD | ST_REVERSE);
+            else if (c == HIT)
+                st_put(px, GRID_Y + y, "###", ST_RED | ST_BOLD);
+            else if (c == SPLASH)
+                st_put(px, GRID_Y + y, " o ", ST_CYAN | ST_BOLD);
+            else if (mine || c == CLEAR)
+                st_put(px, GRID_Y + y, " . ", ST_BLUE);
+            else                /* a = checkerboard */
+                st_put(px, GRID_Y + y, "aaa", ST_BLUE | ST_GRAPH);
+        }
+}
+
+static void draw_cursor(void)
+{
+    int x, y, i, ok, len;
+
+    if (phase == PLACING && placing < SHIPS) {
+        len = lengths[placing];
+        ok = fits(cur_x, cur_y, down, len);
+        for (i = 0; i < len; i++) {
+            x = cur_x + (down ? 0 : i);
+            y = cur_y + (down ? i : 0);
+            if (inside(x, y))
+                st_put(OWN_X + x * 3, GRID_Y + y, ok ? "###" : "XXX",
+                       (ok ? ST_YELLOW : ST_RED) | ST_BOLD | ST_REVERSE);
+        }
+    } else if (phase == BATTLE && my_turn && !asked && burst == 0) {
+        st_put(FOE_X + cur_x * 3, GRID_Y + cur_y, "[", ST_YELLOW | ST_BOLD);
+        st_put(FOE_X + cur_x * 3 + 2, GRID_Y + cur_y, "]",
+               ST_YELLOW | ST_BOLD);
+    }
+}
+
+static void draw_all(void)
+{
+    static char *dots[] = { "", " .", " . .", " . . ." };
+    char buf[120], *help;
+    int attr;
+
+    st_clear();
+    st_put(2, 0, "F O G   F L E E T", ST_CYAN | ST_BOLD);
+    sprintf(buf, "Battles won:  you %d, %s %d", wins, other, losses);
+    st_put(FOE_X - 3, 0, buf, ST_WHITE);
+    st_put(OWN_X, 2, "YOUR WATERS", ST_WHITE | ST_BOLD);
+    sprintf(buf, "WATERS OF %s", other);
+    st_put(FOE_X, 2, buf, ST_WHITE | ST_BOLD);
+    draw_grid(OWN_X, own_map, own, 1);
+    draw_grid(FOE_X, foe_map, foe, 0);
+    draw_fleet(OWN_X, own);
+    draw_fleet(FOE_X, foe);
+    draw_cursor();
+    if (flight > 0 || burst > 0)
+        draw_shot(side ? FOE_X : OWN_X);
+
+    attr = ST_YELLOW | ST_BOLD;
+    buf[0] = 0;
+    help = "";
+    if (asking) {
+        strcpy(buf, "  Really leave this battle?  Y / N  ");
+        attr = ST_REVERSE;
+    } else if (phase == PLACING && placing < SHIPS) {
+        sprintf(buf, "Place your ship number %d of %d, length %d",
+                placing + 1, SHIPS, lengths[placing]);
+        help = "Arrows move   T turn   SPACE place   U undo   "
+               "A place the rest   Q quit";
+    } else if (phase == PLACING) {
+        strcpy(buf, "Your fleet is ready to sail");
+        help = "SPACE start   U undo   A another arrangement   Q quit";
+    } else if (phase == READY) {
+        sprintf(buf, "Waiting for the fleet of %s%s", other,
+                dots[tick / 10 & 3]);
+        help = "Q quit";
+    } else if (phase == BATTLE && my_turn) {
+        strcpy(buf, asked || burst > 0 ? "Fire!" : "YOUR TURN");
+        help = "Arrows or a square such as C7 aim   SPACE fires   "
+               "R repaint   Q quit";
+    } else if (phase == BATTLE) {
+        sprintf(buf, "%s is aiming%s", other, dots[tick / 10 & 3]);
+        attr = ST_WHITE;
+        help = "R repaint   Q quit";
+    } else if (phase == OVER) {
+        strcpy(buf, won ? "  VICTORY! The fog lifts, the sea is yours.  " :
+               "  Your last ship is gone. The sea is lost.  ");
+        attr = ST_REVERSE | ST_BOLD;
+        help = again ? "Waiting for the answer   Q quit" :
+               "N new battle   Q quit";
+    }
+    middle(18, buf, attr);
+    middle(20, note, ST_WHITE);
+    middle(22, help, ST_WHITE);
+}
+
+/* ---- Course of the game ---- */
+
+static void round_start(void)
+{
+    memset((char *)own, 0, sizeof(own));
+    memset((char *)foe, 0, sizeof(foe));
+    memset((char *)own_map, 0, sizeof(own_map));
+    memset((char *)foe_map, 0, sizeof(foe_map));
+    phase = PLACING;
+    placing = down = 0;
+    cur_x = cur_y = 3;
+    foe_ready = foe_again = again = 0;
+    flight = burst = asked = asking = 0;
+    rounds++;
+    strcpy(note, "Ships must not touch each other.");
+    sid_play(3, snd_horn);
+}
+
+/* Both fleets are ready. The guest opens the first battle, after that
+   the loser of the last one */
+static void battle_start(void)
+{
+    phase = BATTLE;
+    my_turn = rounds == 1 ? guest : !won;
+    cur_x = cur_y = 4;
+    sprintf(note, "%s the battle.", my_turn ? "You open" : "They open");
+    sid_play(3, snd_horn);
+    if (my_turn)
+        sid_play(1, snd_turn);
+}
+
+static void set_ready(void)
+{
+    phase = READY;
+    note[0] = 0;
+    (void)pr_send("R");
+    if (foe_ready)
+        battle_start();
+}
+
+static void battle_end(int victory)
+{
+    char buf[PR_TEXT];
+    int i;
+
+    phase = OVER;
+    won = victory;
+    asking = 0;
+    note[0] = 0;
+    if (won) {
+        wins++;
+        sid_play(1, snd_won);
+        strcpy(buf, "E");       /* show them where our ships are */
+        for (i = 0; i < SHIPS; i++)
+            sprintf(buf + strlen(buf), " %d%d%d", own[i].x, own[i].y,
+                    own[i].down);
+        (void)pr_send(buf);
+    } else {
+        losses++;
+        sid_play(1, snd_lost);
+    }
+}
+
+/* A sunk ship: everything around it must be water */
+static void clear_around(struct ship *s)
+{
+    int x, y, ex, ey;
+
+    ex = s->down ? s->x : s->x + s->len - 1;
+    ey = s->down ? s->y + s->len - 1 : s->y;
+    for (y = s->y - 1; y <= ey + 1; y++)
+        for (x = s->x - 1; x <= ex + 1; x++)
+            if (inside(x, y) && foe_map[y][x] == FOG)
+                foe_map[y][x] = CLEAR;
+}
+
+/* The shell has arrived */
+static void impact(void)
+{
+    burst = BURST;
+    if (result == 0) {
+        sid_play(2, snd_splash);
+        sprintf(note, "%s: water.", square(shot_x, shot_y));
+    } else {
+        sid_play(2, snd_boom);
+        if (result == 2)
+            sid_play(3, snd_sink);
+        if (side)
+            sprintf(note, result == 2 ? "%s: sunk! Fire again." :
+                    "%s: hit! Fire again.", square(shot_x, shot_y));
+        else
+            sprintf(note, result == 2 ? "%s: your ship is sinking." :
+                    "%s: your ship is hit.", square(shot_x, shot_y));
+    }
+}
+
+static void fire(void)
+{
+    char buf[20];
+
+    if (foe_map[cur_y][cur_x] != FOG) {
+        sid_play(1, snd_no);
+        return;
+    }
+    shot_x = cur_x;
+    shot_y = cur_y;
+    sprintf(buf, "F %d %d", shot_x, shot_y);
+    if (!pr_send(buf))
+        return;
+    side = 1;
+    asked = 1;
+    flight = FLIGHT;
+    note[0] = 0;
+    sid_play(1, snd_shell);
+}
+
+/* They fire at us: answer at once, show it when the shell arrives */
+static void under_fire(int x, int y)
+{
+    char buf[40];
+    int i;
+
+    side = 0;
+    shot_x = x;
+    shot_y = y;
+    result = 0;
+    i = ship_at(own, x, y);
+    if (i >= 0 && own_map[y][x] == FOG)
+        result = own[i].hits + 1 >= own[i].len ? 2 : 1;
+    sprintf(buf, "A %d", result);
+    if (result == 2)
+        sprintf(buf + 3, " %d %d %d %d %d", i, own[i].x, own[i].y,
+                own[i].down, own[i].len);
+    (void)pr_send(buf);
+    flight = FLIGHT;
+    note[0] = 0;
+    sid_play(1, snd_shell);
+}
+
+/* The other side reports what our shell has done */
+static void answer(int r, int i, int x, int y, int dn, int len)
+{
+    int ex, ey;
+
+    asked = 0;
+    result = r;
+    if (r == 0) {
+        foe_map[shot_y][shot_x] = SPLASH;
+    } else {
+        foe_map[shot_y][shot_x] = HIT;
+        ex = dn ? x : x + len - 1;
+        ey = dn ? y + len - 1 : y;
+        if (r == 2 && i >= 0 && i < SHIPS && len == lengths[i] &&
+            inside(x, y) && inside(ex, ey)) {
+            put_ship(&foe[i], x, y, dn, len);
+            foe[i].hits = len;
+            clear_around(&foe[i]);
+        }
+    }
+    impact();
+}
+
+static void show_rest(char *s)
+{
+    int i, v;
+
+    for (i = 0; i < SHIPS && *s; i++) {
+        v = atoi(s);
+        if (!foe[i].there)
+            put_ship(&foe[i], v / 100 % 10, v / 10 % 10, v % 10 != 0,
+                     lengths[i]);
+        while (*s && *s != ' ')
+            s++;
+        while (*s == ' ')
+            s++;
+    }
+}
+
+static void incoming(char *s)
+{
+    int n, v[6], i;
+
+    for (i = 0; i < 6; i++)
+        v[i] = -1;
+    n = strlen(s) > 1 ? sscanf(s + 2, "%d %d %d %d %d %d", &v[0], &v[1],
+                               &v[2], &v[3], &v[4], &v[5]) : 0;
+    switch (s[0]) {
+    case 'V':                   /* version and name */
+        for (i = 0; i < NAME && i + 4 < (int)strlen(s); i++)
+            other[i] = isprint(s[i + 4] & 127) ? s[i + 4] & 127 : '?';
+        other[i] = 0;
+        break;
+    case 'R':
+        foe_ready = 1;
+        if (phase == READY)
+            battle_start();
+        else if (phase == PLACING)
+            sprintf(note, "The fleet of %s is ready.", other);
+        break;
+    case 'F':
+        if (phase == BATTLE && !my_turn && n >= 2 && inside(v[0], v[1]))
+            under_fire(v[0], v[1]);
+        break;
+    case 'A':
+        if (phase == BATTLE && asked && n >= 1)
+            answer(v[0], v[1], v[2], v[3], v[4], v[5]);
+        break;
+    case 'E':
+        if (phase == OVER && !won)
+            show_rest(s + 2);
+        break;
+    case 'N':
+        foe_again = 1;
+        if (phase == OVER && again)
+            round_start();
+        else
+            sprintf(note, "%s wants another battle.", other);
+        break;
+    }
+}
+
+/* One frame: shells fly, then the next message counts */
+static void step(void)
+{
+    char buf[PR_TEXT];
+    int i;
+
+    tick++;
+    if (flight > 0) {
+        if (--flight == 0 && side == 0) {
+            i = ship_at(own, shot_x, shot_y);
+            if (result != 0) {
+                own_map[shot_y][shot_x] = HIT;
+                own[i].hits++;
+            } else if (own_map[shot_y][shot_x] == FOG) {
+                own_map[shot_y][shot_x] = SPLASH;
+            }
+            impact();
+        }
+        return;
+    }
+    if (burst > 0) {
+        if (--burst > 0)
+            return;
+        if (all_sunk(side ? foe : own)) {
+            battle_end(side);
+        } else if (result == 0) {
+            my_turn = !my_turn;
+            if (my_turn)
+                sid_play(1, snd_turn);
+        }
+        return;
+    }
+    while (flight == 0 && burst == 0 && pr_recv(buf))
+        incoming(buf);
+}
+
+/* ---- Keys ---- */
+
+static void place_key(int c)
+{
+    if (c == 't' || c == 'T') {
+        down = !down;
+    } else if (c == 'a' || c == 'A') {
+        if (placing == SHIPS) {
+            memset((char *)own, 0, sizeof(own));
+            placing = 0;
+        }
+        put_rest();
+        sid_play(1, snd_set);
+    } else if (c == 'u' || c == 'U' || c == 127 || c == 8) {
+        if (placing > 0)
+            own[--placing].there = 0;
+    } else if (c == ' ' || c == 13) {
+        if (placing == SHIPS) {
+            set_ready();
+        } else if (fits(cur_x, cur_y, down, lengths[placing])) {
+            put_ship(&own[placing], cur_x, cur_y, down, lengths[placing]);
+            placing++;
+            sid_play(1, snd_set);
+        } else {
+            sid_play(1, snd_no);
+        }
+    }
+}
+
+static void aim_key(int c)
+{
+    if (c >= 'a' && c <= 'j')
+        cur_x = c - 'a';
+    else if (c >= 'A' && c <= 'J')
+        cur_x = c - 'A';
+    else if (c >= '0' && c <= '9')
+        cur_y = c == '0' ? 9 : c - '1';     /* 0 is row 10 */
+    else if ((c == ' ' || c == 13) && !asked && flight == 0 && burst == 0)
+        fire();
+}
+
+static void game_key(int c)
+{
+    if (asking) {
+        if (c == 'y' || c == 'Y' || c == 'j' || c == 'J')
+            leave = 1;
+        else
+            asking = 0;
+        return;
+    }
+    if (c == 'q' || c == 'Q') {
+        if (phase == OVER)
+            leave = 1;
+        else
+            asking = 1;
+    } else if (c == 'r' || c == 'R') {
+        st_redraw();
+    } else if (c == ST_UP || c == ST_DOWN || c == ST_LEFT ||
+               c == ST_RIGHT) {
+        cur_x += (c == ST_RIGHT) - (c == ST_LEFT);
+        cur_y += (c == ST_DOWN) - (c == ST_UP);
+        if (cur_x < 0 || cur_x >= SIZE)
+            cur_x = cur_x < 0 ? 0 : SIZE - 1;
+        if (cur_y < 0 || cur_y >= SIZE)
+            cur_y = cur_y < 0 ? 0 : SIZE - 1;
+    } else if (phase == PLACING) {
+        place_key(c);
+    } else if (phase == BATTLE && my_turn) {
+        aim_key(c);
+    } else if (phase == OVER && (c == 'n' || c == 'N') && !again) {
+        again = 1;
+        (void)pr_send("N");
+        if (foe_again)
+            round_start();
+    }
+}
+
+/* ---- From the connection to its end ---- */
+
+static void play(int opened)
+{
+    char buf[40];
+    int c;
+
+    guest = !opened;
+    rounds = wins = losses = won = 0;
+    strcpy(other, "THE OTHER");
+    sprintf(buf, "V 1 %s", me);
+    (void)pr_send(buf);
+    sound_setup();
+    round_start();
+    while (!leave && !st_break()) {
+        while ((c = st_key()) != ST_NOKEY && !leave)
+            game_key(c);
+        step();
+        if (pr_state() != PR_LINKED)
+            break;
+        draw_all();
+        st_show();
+        st_frame(FRAME);
+    }
+    if (leave || st_break())
+        return;
+    sprintf(note, "%s has left.", other);
+    asking = 0;
+    draw_all();
+    middle(18, "      THE OTHER FLEET HAS LEFT - PRESS SPACE      ",
+           ST_REVERSE);
+    middle(20, "                                                  ", 0);
+    middle(22, "                                                  "
+           "                    ", 0);
+    st_show();
+    while ((c = st_key()) != ' ' && c != 'q' && c != 'Q' && !st_break())
+        st_frame(FRAME);
+}
+
+/* ---- Lobby: open a game or join one ---- */
+
+static void draw_title(void)
+{
+    static char *ship[] = {
+        "        |    |        ",
+        "      __|____|__      ",
+        "  ___|__o__o__o_|____ ",
+        "  \\                 / ",
+        "   \\_______________/  " };
+    int i, x, y;
+
+    st_clear();
+    middle(1, "F O G   F L E E T", ST_CYAN | ST_BOLD);
+    middle(2, "Two fleets search for each other in the fog", ST_WHITE);
+    for (i = 0; i < 5; i++)
+        st_put(29, 4 + i, ship[i], ST_WHITE | ST_BOLD);
+    /* Banks of fog drift past */
+    for (y = 0; y < 5; y++)
+        for (i = 0; i < 4; i++) {
+            x = (i * 23 + y * 13 + tick / 10 * (y & 1 ? 1 : 2)) % 92 - 12;
+            st_put(x, 4 + y, "aaaaaaaaaaa", ST_BLUE | ST_GRAPH);
+        }
+}
+
+/* 1 = connected */
+static int lobby(int *opened)
+{
+    struct pr_game list[9];
+    char buf[120], text[PR_TEXT];
+    long next;
+    int games, c, i;
+
+    games = 0;
+    next = 0;
+    text[0] = 0;
+    note[0] = 0;
+    *opened = 0;
+    for (;;) {
+        /* A message would be too early here, but this drives the state */
+        i = pr_state();
+        if (i == PR_WAITING || i == PR_JOINING)
+            (void)pr_recv(text);
+        i = pr_state();
+        if (i == PR_LINKED)
+            return 1;
+        if (i == PR_LOST) {
+            strcpy(note, "Somebody else was faster, or nobody answered.");
+            pr_close();
+        }
+        if (i == PR_NONE && st_ms() >= next) {
+            games = pr_list(list, 9);
+            next = st_ms() + 2000;
+        }
+        draw_title();
+        if (i == PR_WAITING) {
+            sprintf(buf, "Your game is open, number %s", pr_where());
+            middle(12, buf, ST_YELLOW | ST_BOLD);
+            middle(14, "Waiting for the second player: RUN FOGFLEET at "
+                   "another terminal", ST_WHITE);
+            middle(22, "Q back", ST_WHITE);
+        } else if (i == PR_JOINING) {
+            middle(12, "Connecting ...", ST_YELLOW | ST_BOLD);
+        } else {
+            middle(10, games ? "Open games:" : "There is no open game yet",
+                   ST_WHITE | ST_BOLD);
+            for (c = 0; c < games; c++) {
+                sprintf(buf, "%d   %-12.12s  (number %s)", c + 1,
+                        list[c].who, list[c].where);
+                st_put(26, 11 + c, buf, ST_GREEN | ST_BOLD);
+            }
+            middle(21, note, ST_RED | ST_BOLD);
+            middle(22, games ? "O open a new game   1-9 join   Q quit" :
+                   "O open a new game   Q quit", ST_YELLOW | ST_BOLD);
+            if (!sound)
+                middle(23, "(no sound: this terminal is not SIDTERM)",
+                       ST_BLUE);
+        }
+        st_show();
+        st_frame(FRAME);
+        tick++;
+        while ((c = st_key()) != ST_NOKEY) {
+            if (c == 'r' || c == 'R')
+                st_redraw();
+            if (i == PR_WAITING || i == PR_JOINING) {
+                if (c == 'q' || c == 'Q')
+                    pr_close();
+            } else if (c == 'q' || c == 'Q') {
+                return 0;
+            } else if (c == 'o' || c == 'O') {
+                *opened = pr_open();
+                strcpy(note, *opened ? "" : pr_error());
+            } else if (c >= '1' && c < '1' + games) {
+                *opened = 0;
+                strcpy(note, pr_join(list[c - '1'].where) ? "" :
+                       pr_error());
+            } else {
+                continue;
+            }
+            next = 0;
+            break;
+        }
+        if (st_break())
+            return 0;
+    }
+}
+
+int main(void)
+{
+    char *s;
+    int opened, i;
+
+    sound = st_open();
+    if (sound == ST_NOTERM) {
+        printf("FOGFLEET needs a terminal.\n");
+        return 1;
+    }
+    sound = sound == ST_SOUND;
+    s = getenv("USER");
+    if (s == NULL || *s == 0)
+        s = "PLAYER";
+    for (i = 0; i < NAME && s[i]; i++)
+        me[i] = s[i];
+    me[i] = 0;
+    pr_init(PR_FOGFLEET);
+    while (!leave && lobby(&opened)) {
+        /* Both players may have started in the same moment */
+        seed = (st_ms() + atoi(pr_where()) * 7919L) % 53125L;
+        play(opened);
+        pr_close();
+        sid_quiet();
+    }
+    pr_close();
+    st_close();
+    return 1;                   /* 1 means success on VMS */
+}
+$$END$$
 $ WRITE SYS$OUTPUT "ORGAN.C"
 $ CREATE ORGAN.C
 $ DECK/DOLLARS="$$END$$"
@@ -1785,7 +3294,7 @@ $$END$$
 $ WRITE SYS$OUTPUT "SIDBUILD.COM"
 $ CREATE SIDBUILD.COM
 $ DECK/DOLLARS="$$END$$"
-$! SIDBUILD.COM - build SIDLIB.OLB, JELLYFISH.EXE and ORGAN.EXE
+$! SIDBUILD.COM - build SIDLIB.OLB, JELLYFISH.EXE, FOGFLEET.EXE, ORGAN.EXE
 $!
 $!   @SIDBUILD         finds the compiler itself
 $!   @SIDBUILD VAXC    uses VAX C
@@ -1828,10 +3337,12 @@ $! Compiler messages and warnings do not stop the build
 $ ON ERROR THEN GOTO FAILED
 $ WRITE SYS$OUTPUT "  SIDLIB.C"
 $ 'CCCMD' SIDLIB.C
-$ LIBRARY/CREATE/OBJECT SIDLIB.OLB SIDLIB.OBJ
+$ WRITE SYS$OUTPUT "  PAIRLIB.C"
+$ 'CCCMD' PAIRLIB.C
+$ LIBRARY/CREATE/OBJECT SIDLIB.OLB SIDLIB.OBJ,PAIRLIB.OBJ
 $ I = 0
 $NEXT:
-$ M = F$ELEMENT(I,",","JELLYFISH,ORGAN")
+$ M = F$ELEMENT(I,",","JELLYFISH,FOGFLEET,ORGAN")
 $ IF M .EQS. "," THEN GOTO FINISHED
 $ WRITE SYS$OUTPUT "  ",M,".C"
 $ 'CCCMD' 'M'.C
@@ -1852,7 +3363,7 @@ $ I = I + 1
 $ GOTO NEXT
 $!
 $FINISHED:
-$ WRITE SYS$OUTPUT "Done. To play: RUN JELLYFISH"
+$ WRITE SYS$OUTPUT "Done. To play: RUN JELLYFISH or RUN FOGFLEET"
 $ SET DEFAULT 'OLD_DIR'
 $ EXIT 1
 $!

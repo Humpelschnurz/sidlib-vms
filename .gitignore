@@ -1,12 +1,14 @@
 # built programs
 /jellyfish
 /organ
+/fogfleet
 /tempo
 *.o
 *.obj
 *.olb
 *.exe
-# output of tests/bot.py
+# output of tests/bot.py and tests/duel.py
+/d_*.txt
 /title.txt
 /g[0-9][0-9].txt
 /tones.txt

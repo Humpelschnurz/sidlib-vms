@@ -1,10 +1,11 @@
-SIDLIB 2 - screen, keys and SID sound for C programs running in SIDTERM
+SIDLIB 3 - screen, keys and SID sound for C programs running in SIDTERM
 ======================================================================
 Deutsche Anleitung: LIESMICH.TXT
 
 INSTALLING
-  $ @SIDLIB_2               checks the file, creates the sources, builds
+  $ @SIDLIB_3               checks the file, creates the sources, builds
   $ RUN JELLYFISH           the game Jellyfish Alarm
+  $ RUN FOGFLEET            the game Fog Fleet for two players
   $ RUN ORGAN               a small example, an organ
   To build again: @SIDBUILD, add VAXC or DECC to choose the compiler.
 
@@ -95,6 +96,38 @@ JELLYFISH ALARM
   P pause, R repaint, Q quit
   The message in a bottle at the top gives 100 points and 12 seconds of
   double shots. Every 2500 points earn another boat.
+
+FOG FLEET
+  The old pencil and paper game: two fleets search for each other in the
+  fog. Two players, each at a terminal of the same VAX. Neither needs a
+  special privilege, TMPMBX is enough, and every normal user has that.
+  Both start RUN FOGFLEET. One presses O to open a game, the other one
+  sees it in the list and joins with its number.
+  Placing:  arrows move, T turns, SPACE places, U undoes, A places the
+            rest at random. Ships must not touch, not even at corners.
+  Battle:   aim with the arrows or type a square such as C7 (0 = row 10),
+            SPACE fires. A hit gives another shot, water ends the turn.
+  R repaint, Q quit, N another battle at the end. The guest opens the
+  first battle, after that the loser of the last one.
+  ===  ship    ###  hit    o  water, shot at    .  water    grey  fog
+  Around a sunk ship the fog clears by itself.
+
+  If somebody installs FOGFLEET.EXE for all users: read and execute access
+  to the file is enough, the game writes no files.
+
+TWO PLAYERS IN YOUR OWN PROGRAMS (pairlib.h, also in SIDLIB.OLB)
+  Connects two programs and passes short texts between them.
+  pr_init(number)      number of your game, 1 to 50, the same on both sides
+  pr_open()            offers a game, 0 = failed
+  pr_list(list, max)   finds open games: list[i].where and list[i].who
+  pr_join(where)       joins one, 0 = failed
+  pr_recv(text)        1 = a message has arrived. Never waits. Call it
+                       regularly, it also moves pr_state on
+  pr_send(text)        up to 99 characters, 0 = failed
+  pr_state()           PR_NONE PR_WAITING PR_JOINING PR_LINKED PR_LOST
+  pr_close()           ends the connection
+  pr_where()           number of your own game
+  pr_error()           why pr_open or pr_join failed
 
 LICENSE
   MIT License

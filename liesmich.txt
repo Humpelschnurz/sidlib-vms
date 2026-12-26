@@ -1,10 +1,11 @@
-SIDLIB 2 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+SIDLIB 3 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
 ====================================================================
 English manual: SIDLIB.TXT
 
 INSTALLIEREN
-  $ @SIDLIB_2               prueft die Datei, legt die Quellen an, baut
+  $ @SIDLIB_3               prueft die Datei, legt die Quellen an, baut
   $ RUN JELLYFISH           das Spiel Jellyfish Alarm (Quallenalarm)
+  $ RUN FOGFLEET            das Spiel Fog Fleet (Nebelflotte) zu zweit
   $ RUN ORGAN               kleines Beispiel, eine Orgel
   Neu bauen: @SIDBUILD, wahlweise mit VAXC oder DECC dahinter.
 
@@ -97,6 +98,40 @@ JELLYFISH ALARM (QUALLENALARM)
   P Pause, R Bild neu malen, Q Ende
   Die Flaschenpost oben bringt 100 Punkte und 12 Sekunden Doppelschuss.
   Alle 2500 Punkte gibt es ein Boot dazu.
+
+FOG FLEET (NEBELFLOTTE)
+  Das alte Spiel mit Papier und Bleistift: Zwei Flotten suchen einander im
+  Nebel. Zwei Spieler, jeder an einem Terminal derselben VAX. Besondere
+  Rechte braucht keiner, TMPMBX genuegt, und das hat jeder Benutzer.
+  Beide starten RUN FOGFLEET. Einer eroeffnet mit O, der andere sieht das
+  Spiel in der Liste und steigt mit der Ziffer davor ein.
+  Aufstellen: Pfeile bewegen, T dreht, Leertaste setzt, U nimmt zurueck,
+              A setzt den Rest zufaellig. Schiffe duerfen sich nicht
+              beruehren, auch nicht ueber Eck.
+  Gefecht:    mit den Pfeilen zielen oder ein Feld wie C7 tippen (0 ist
+              Zeile 10), Leertaste schiesst. Nach einem Treffer darf man
+              noch einmal, bei Wasser ist der andere dran.
+  R Bild neu malen, Q Ende, N am Schluss ein neues Gefecht. Das erste
+  beginnt der Gast, jedes weitere der Verlierer des letzten.
+  ===  Schiff   ###  Treffer   o  beschossen, Wasser   .  Wasser
+  grau Nebel. Um ein versenktes Schiff lichtet er sich von selbst.
+
+  Soll FOGFLEET.EXE fuer alle Benutzer bereitliegen, genuegt das Recht zum
+  Lesen und Ausfuehren; das Spiel legt keine Dateien an.
+
+ZWEI SPIELER IN EIGENEN PROGRAMMEN (pairlib.h, auch in SIDLIB.OLB)
+  Verbindet zwei Programme und reicht kurze Texte zwischen ihnen durch.
+  pr_init(nummer)      Nummer des Spiels, 1 bis 50, auf beiden Seiten gleich
+  pr_open()            eroeffnet ein Spiel, 0 = misslungen
+  pr_list(liste, max)  sucht offene Spiele: liste[i].where, liste[i].who
+  pr_join(where)       steigt ein, 0 = misslungen
+  pr_recv(text)        1 = Nachricht da. Wartet nie. Regelmaessig aufrufen,
+                       das bringt auch pr_state voran
+  pr_send(text)        hoechstens 99 Zeichen, 0 = misslungen
+  pr_state()           PR_NONE PR_WAITING PR_JOINING PR_LINKED PR_LOST
+  pr_close()           beendet die Verbindung
+  pr_where()           Nummer des eigenen Spiels
+  pr_error()           warum pr_open oder pr_join misslang
 
 LIZENZ
   MIT License, Copyright (c) 2026 Humpelschnurz.

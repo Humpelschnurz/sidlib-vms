@@ -5,10 +5,12 @@ A small C library for programs on VAX/VMS that run in the DECnet terminal
 timing and SID 6581 sound. The sound travels as an invisible control sequence
 in the terminal data and is played by the PC.
 
-Two examples are included:
+Three examples are included:
 
 - **Jellyfish Alarm**, an arcade game with 20 frames per second: space
   jellyfish drift down towards the reef.
+- **Fog Fleet**, the old pencil and paper game for two players: each sits at
+  a terminal of the same VAX and searches for the fleet of the other in the fog.
 - **ORGAN**, the smallest example: the keyboard as an organ.
 
 [Deutsche Fassung](LIESMICH.md)
@@ -27,11 +29,12 @@ many for a serial line at 9600 baud.
 
 ## Installing on VMS
 
-Copy [`SIDLIB_2.COM`](SIDLIB_2.COM) to the VAX as a text file. It contains all
+Copy [`SIDLIB_3.COM`](SIDLIB_3.COM) to the VAX as a text file. It contains all
 sources, checks itself for transfer errors and then builds:
 
-    $ @SIDLIB_2             ! add VAXC or DECC to choose the compiler
+    $ @SIDLIB_3             ! add VAXC or DECC to choose the compiler
     $ RUN JELLYFISH
+    $ RUN FOGFLEET          ! two players, each at a terminal
     $ RUN ORGAN
 
 `@SIDBUILD` builds again later.
@@ -134,18 +137,54 @@ You lose a boat when a jellyfish reaches the reef or something hits you.
 The message in a bottle at the top is worth 100 points and gives 12 seconds of
 double shots. Every 2500 points earn another boat.
 
+## Playing Fog Fleet
+
+Both players start `RUN FOGFLEET`. One presses **O** to open a game, the other
+sees it in the list and joins with its number. No special privilege is needed:
+`TMPMBX` is enough, and every normal user has that.
+
+| Key | Placing the ships | Battle |
+|---|---|---|
+| Arrows | move the ship | aim |
+| A to J, 0 to 9 | | aim at a square such as C7 (0 = row 10) |
+| Space | place, then start | fire |
+| T, U, A | turn, undo, place the rest at random | |
+| R, Q | repaint, quit | repaint, quit |
+
+Ships must not touch each other, not even at the corners. A hit gives another
+shot, water ends the turn. Around a sunk ship the fog clears by itself. The
+guest opens the first battle, after that the loser of the last one.
+
+## Two players in your own programs
+
+`pairlib.h` connects two programs and passes short texts between them. The game
+knows nothing about how that works; on VMS it is a pair of temporary mailboxes.
+
+| Call | Meaning |
+|---|---|
+| `pr_init(number)` | number of your game, 1 to 50, the same on both sides |
+| `pr_open()` | offers a game |
+| `pr_list(list, max)`, `pr_join(where)` | finds open games, joins one |
+| `pr_recv(text)` | 1 = a message has arrived; never waits, call it regularly |
+| `pr_send(text)` | up to 99 characters |
+| `pr_state()` | `PR_NONE`, `PR_WAITING`, `PR_JOINING`, `PR_LINKED`, `PR_LOST` |
+| `pr_close()` | ends the connection |
+| `pr_where()`, `pr_error()` | number of your own game, reason of a failure |
+
 ## Files
 
 | File | Contents |
 |---|---|
-| `SIDLIB_2.COM` | ready-made installation file, generated from the sources |
+| `SIDLIB_3.COM` | ready-made installation file, generated from the sources |
 | `sidlib.h`, `sidlib.c` | the library |
-| `jellyfish.c`, `organ.c` | the examples |
+| `pairlib.h`, `pairlib.c` | connection between two players |
+| `jellyfish.c`, `fogfleet.c`, `organ.c` | the examples |
 | `sidlib.txt`, `liesmich.txt` | manual in English and German, part of the installation file |
 | `sidbuild.com`, `*.opt` | build procedure and linker options for VMS |
-| `mkinstall.py` | `python3 mkinstall.py 3` creates `SIDLIB_3.COM` |
+| `mkinstall.py` | `python3 mkinstall.py 4` creates `SIDLIB_4.COM` |
 | `makefile` | builds the examples on Linux, for testing |
 | `tests/bot.py` | plays the game in a pseudo terminal on Linux |
+| `tests/duel.py` | lets two players fight Fog Fleet on Linux |
 | `tests/tempo.c` | measures the frame rate, also on VMS |
 
 ## License
