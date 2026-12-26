@@ -15,11 +15,11 @@ Two examples are included:
 
 ## Status
 
-Version 1 was tested on a VAX with VMS 5.5-2H4 and DEC C: builds without
-messages, the game keeps its 20 frames per second, sound works through SIDTERM.
-**VAX C has not been tested yet**, neither has Alpha; the build procedure
-contains a branch for both. Version 2 translates all texts and comments into
-English and renames the examples; the program logic is unchanged.
+Tested on a VAX with VMS 5.5-2H4 and DEC C: builds without messages, and both
+examples run with sound through SIDTERM. The game kept its 20 frames per second
+in version 1; version 2 changes only texts, comments and names. **VAX C has not
+been tested yet**, neither has Alpha; the build procedure contains a branch for
+both.
 
 Sound needs SIDTERM 0.9 or later. On any other terminal from VT100 upwards
 everything runs silently. The game sends about 5000 characters per second, too

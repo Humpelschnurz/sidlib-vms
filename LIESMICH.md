@@ -15,12 +15,11 @@ Zwei Beispiele liegen dabei:
 
 ## Stand
 
-Fassung 1 ist auf einer VAX mit VMS 5.5-2H4 und DEC C getestet: Der Bau läuft ohne
-Meldungen durch, das Spiel hält seine 20 Bilder je Sekunde, der Ton kommt über
-SIDTERM an. **Mit VAX C ist es noch nicht getestet**, auf Alpha ebenfalls
-nicht; die Bauprozedur sieht beides vor. Fassung 2 übersetzt alle Texte und
-Kommentare ins Englische und benennt die Beispiele um, der Programmablauf ist
-unverändert.
+Getestet auf einer VAX mit VMS 5.5-2H4 und DEC C: Der Bau läuft ohne Meldungen
+durch, beide Beispiele laufen mit Ton über SIDTERM. Die 20 Bilder je Sekunde
+hielt das Spiel in Fassung 1; Fassung 2 ändert nur Texte, Kommentare und Namen.
+**Mit VAX C ist es noch nicht getestet**, auf Alpha ebenfalls nicht; die
+Bauprozedur sieht beides vor.
 
 Ton gibt es ab SIDTERM 0.9. An anderen Terminals ab VT100 läuft alles ohne
 Ton. Das Spiel schickt rund 5000 Zeichen je Sekunde, für eine serielle Leitung
