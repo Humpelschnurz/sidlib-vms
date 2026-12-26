@@ -1,9 +1,9 @@
-SIDLIB 3 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+SIDLIB 4 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
 ====================================================================
 English manual: SIDLIB.TXT
 
 INSTALLIEREN
-  $ @SIDLIB_3               prueft die Datei, legt die Quellen an, baut
+  $ @SIDLIB_4               prueft die Datei, legt die Quellen an, baut
   $ RUN JELLYFISH           das Spiel Jellyfish Alarm (Quallenalarm)
   $ RUN FOGFLEET            das Spiel Fog Fleet (Nebelflotte) zu zweit
   $ RUN ORGAN               kleines Beispiel, eine Orgel
@@ -119,11 +119,32 @@ FOG FLEET (NEBELFLOTTE)
   Soll FOGFLEET.EXE fuer alle Benutzer bereitliegen, genuegt das Recht zum
   Lesen und Ausfuehren; das Spiel legt keine Dateien an.
 
+FOG FLEET ZWISCHEN ZWEI KNOTEN (DECnet)
+  Einer eroeffnet wie gewohnt. Der andere drueckt auf seinem Knoten N und
+  gibt Knoten, Benutzer und Passwort fuer den Knoten des Spiels ein. Die
+  Liste zeigt dann die Spiele dort. An Rechten genuegt NETMBX.
+  Auf dem Knoten des Spiels ist einmal etwas vorzubereiten, entweder:
+  1. Fuer einen Benutzer: PAIRNET.COM, von SIDBUILD angelegt, in das
+     Login-Verzeichnis des Benutzers kopieren, den die Gaeste eingeben.
+       $ COPY PAIRNET.COM SYS$LOGIN:
+     Mit einem Proxy-Konto bleibt der Benutzer leer.
+  2. Fuer alle, durch den Systemverwalter: ein DECnet-Objekt. Die Gaeste
+     lassen den Benutzer dann leer. Ein Konto ohne Sonderrechte nehmen,
+     es muss PAIRNET.COM und PAIRNET.EXE lesen duerfen.
+       NCP> DEFINE OBJECT PAIRNET NUMBER 0 FILE platte:[verz]PAIRNET.COM -
+            USER name PASSWORD passwort
+     und dasselbe mit SET statt DEFINE.
+  PAIRNET zeigt nur offene Spiele und reicht Nachrichten weiter. Benutzer
+  und Passwort gehen wie bei jeder DECnet-Kopie unverschluesselt durchs
+  Netz. Knoten eines VAXclusters gelten hier als verschiedene Knoten.
+
 ZWEI SPIELER IN EIGENEN PROGRAMMEN (pairlib.h, auch in SIDLIB.OLB)
   Verbindet zwei Programme und reicht kurze Texte zwischen ihnen durch.
   pr_init(nummer)      Nummer des Spiels, 1 bis 50, auf beiden Seiten gleich
   pr_open()            eroeffnet ein Spiel, 0 = misslungen
   pr_list(liste, max)  sucht offene Spiele: liste[i].where, liste[i].who
+  pr_node(knoten, benutzer, passwort)
+                       sucht auf einem anderen Knoten, "" = hier
   pr_join(where)       steigt ein, 0 = misslungen
   pr_recv(text)        1 = Nachricht da. Wartet nie. Regelmaessig aufrufen,
                        das bringt auch pr_state voran

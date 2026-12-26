@@ -1,9 +1,9 @@
-$! SIDLIB_3.COM - C library for SIDTERM, Jellyfish Alarm and Fog Fleet
+$! SIDLIB_4.COM - C library for SIDTERM, Jellyfish Alarm and Fog Fleet
 $! Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
-$!   @SIDLIB_3 [VAXC|DECC]
+$!   @SIDLIB_4 [VAXC|DECC]
 $ ON WARNING THEN GOTO INST_ABORT
-$ L_WANT = 003381
-$ C_WANT = 093271
+$ L_WANT = 004002
+$ C_WANT = 110118
 $!
 $! First check that this file arrived complete
 $ WRITE SYS$OUTPUT "Checking this file ..."
@@ -31,12 +31,12 @@ $INST_CREATE:
 $ WRITE SYS$OUTPUT "SIDLIB.TXT"
 $ CREATE SIDLIB.TXT
 $ DECK/DOLLARS="$$END$$"
-SIDLIB 3 - screen, keys and SID sound for C programs running in SIDTERM
+SIDLIB 4 - screen, keys and SID sound for C programs running in SIDTERM
 ======================================================================
 Deutsche Anleitung: LIESMICH.TXT
 
 INSTALLING
-  $ @SIDLIB_3               checks the file, creates the sources, builds
+  $ @SIDLIB_4               checks the file, creates the sources, builds
   $ RUN JELLYFISH           the game Jellyfish Alarm
   $ RUN FOGFLEET            the game Fog Fleet for two players
   $ RUN ORGAN               a small example, an organ
@@ -148,11 +148,32 @@ FOG FLEET
   If somebody installs FOGFLEET.EXE for all users: read and execute access
   to the file is enough, the game writes no files.
 
+FOG FLEET BETWEEN TWO NODES (DECnet)
+  One player opens a game as usual. The other one, on another node,
+  presses N and enters node, user and password for the node of the game.
+  The list then shows the games there. No privilege except NETMBX.
+  On the node of the game this must be prepared once, in one of two ways:
+  1. For one user: copy PAIRNET.COM, made by SIDBUILD, to the login
+     directory of the user that the guests will enter.
+       $ COPY PAIRNET.COM SYS$LOGIN:
+     A proxy account also works, then the user stays empty.
+  2. For everybody, by the system manager: a DECnet object. The guests
+     then leave the user empty. Use an account without privileges, it
+     must be able to read PAIRNET.COM and PAIRNET.EXE.
+       NCP> DEFINE OBJECT PAIRNET NUMBER 0 FILE disk:[dir]PAIRNET.COM -
+            USER name PASSWORD password
+     and the same with SET instead of DEFINE.
+  PAIRNET only lists open games and passes messages on. User and password
+  cross the network unencrypted, as with every DECnet copy.
+  Nodes of one VAXcluster count as different nodes here.
+
 TWO PLAYERS IN YOUR OWN PROGRAMS (pairlib.h, also in SIDLIB.OLB)
   Connects two programs and passes short texts between them.
   pr_init(number)      number of your game, 1 to 50, the same on both sides
   pr_open()            offers a game, 0 = failed
   pr_list(list, max)   finds open games: list[i].where and list[i].who
+  pr_node(node, user, password)
+                       lists and joins games on another node, "" = here
   pr_join(where)       joins one, 0 = failed
   pr_recv(text)        1 = a message has arrived. Never waits. Call it
                        regularly, it also moves pr_state on
@@ -188,12 +209,12 @@ $$END$$
 $ WRITE SYS$OUTPUT "LIESMICH.TXT"
 $ CREATE LIESMICH.TXT
 $ DECK/DOLLARS="$$END$$"
-SIDLIB 3 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+SIDLIB 4 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
 ====================================================================
 English manual: SIDLIB.TXT
 
 INSTALLIEREN
-  $ @SIDLIB_3               prueft die Datei, legt die Quellen an, baut
+  $ @SIDLIB_4               prueft die Datei, legt die Quellen an, baut
   $ RUN JELLYFISH           das Spiel Jellyfish Alarm (Quallenalarm)
   $ RUN FOGFLEET            das Spiel Fog Fleet (Nebelflotte) zu zweit
   $ RUN ORGAN               kleines Beispiel, eine Orgel
@@ -309,11 +330,32 @@ FOG FLEET (NEBELFLOTTE)
   Soll FOGFLEET.EXE fuer alle Benutzer bereitliegen, genuegt das Recht zum
   Lesen und Ausfuehren; das Spiel legt keine Dateien an.
 
+FOG FLEET ZWISCHEN ZWEI KNOTEN (DECnet)
+  Einer eroeffnet wie gewohnt. Der andere drueckt auf seinem Knoten N und
+  gibt Knoten, Benutzer und Passwort fuer den Knoten des Spiels ein. Die
+  Liste zeigt dann die Spiele dort. An Rechten genuegt NETMBX.
+  Auf dem Knoten des Spiels ist einmal etwas vorzubereiten, entweder:
+  1. Fuer einen Benutzer: PAIRNET.COM, von SIDBUILD angelegt, in das
+     Login-Verzeichnis des Benutzers kopieren, den die Gaeste eingeben.
+       $ COPY PAIRNET.COM SYS$LOGIN:
+     Mit einem Proxy-Konto bleibt der Benutzer leer.
+  2. Fuer alle, durch den Systemverwalter: ein DECnet-Objekt. Die Gaeste
+     lassen den Benutzer dann leer. Ein Konto ohne Sonderrechte nehmen,
+     es muss PAIRNET.COM und PAIRNET.EXE lesen duerfen.
+       NCP> DEFINE OBJECT PAIRNET NUMBER 0 FILE platte:[verz]PAIRNET.COM -
+            USER name PASSWORD passwort
+     und dasselbe mit SET statt DEFINE.
+  PAIRNET zeigt nur offene Spiele und reicht Nachrichten weiter. Benutzer
+  und Passwort gehen wie bei jeder DECnet-Kopie unverschluesselt durchs
+  Netz. Knoten eines VAXclusters gelten hier als verschiedene Knoten.
+
 ZWEI SPIELER IN EIGENEN PROGRAMMEN (pairlib.h, auch in SIDLIB.OLB)
   Verbindet zwei Programme und reicht kurze Texte zwischen ihnen durch.
   pr_init(nummer)      Nummer des Spiels, 1 bis 50, auf beiden Seiten gleich
   pr_open()            eroeffnet ein Spiel, 0 = misslungen
   pr_list(liste, max)  sucht offene Spiele: liste[i].where, liste[i].who
+  pr_node(knoten, benutzer, passwort)
+                       sucht auf einem anderen Knoten, "" = hier
   pr_join(where)       steigt ein, 0 = misslungen
   pr_recv(text)        1 = Nachricht da. Wartet nie. Regelmaessig aufrufen,
                        das bringt auch pr_state voran
@@ -1166,6 +1208,7 @@ struct pr_game {
 };
 
 void  pr_init(int game);
+int   pr_node(char *node, char *user, char *password);  /* 0 = failed */
 int   pr_list(struct pr_game *list, int max);   /* open games */
 int   pr_open(void);            /* offer a game, 0 = failed */
 int   pr_join(char *where);     /* join a game, 0 = failed */
@@ -1195,12 +1238,16 @@ $ DECK/DOLLARS="$$END$$"
  *   H hello, followed by the mailbox of the sender    Y accepted
  *   N refused, already playing                        B bye
  *   D data, followed by the text
+ *
+ * A game on another node is reached through the program PAIRNET there,
+ * which passes the messages on. PAIRNET.C lists its messages.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "pairlib.h"
+#include "netlink.h"
 
 /* Detect VMS: VAX C or DEC C (VAX, AXP) */
 #ifdef VMS
@@ -1224,6 +1271,10 @@ static char own[32] = "";       /* own mailbox */
 static char error[80] = "";
 static unsigned int peer = 0;   /* process on the other side */
 static time_t since = 0;        /* start of joining, last check */
+static int remote = 0;          /* 1 = pr_node has connected us */
+static struct pr_game far[9];   /* open games there */
+static struct pr_game found[9]; /* the same, still arriving */
+static int fars = 0, founds = 0;
 
 #ifdef ON_VMS
 #include <iodef.h>
@@ -1559,9 +1610,84 @@ void pr_init(int game)
     game_id = game;
 }
 
+/* Look for games on another node. An empty name leads back to the own
+   node. Waits until the other node has answered */
+int pr_node(char *node, char *user, char *password)
+{
+    char buf[20];
+
+    pr_close();
+    error[0] = 0;
+    if (*node == 0)
+        return 1;
+    if (!ln_open(node, user, password, "PAIRNET")) {
+        strncpy(error, ln_error(), sizeof(error) - 1);
+        return 0;
+    }
+    remote = 1;
+    fars = founds = 0;
+    sprintf(buf, "I%d", game_id);
+    (void)ln_send(buf);
+    return 1;
+}
+
+/* The list arrives by itself every two seconds */
+static void far_list(void)
+{
+    char buf[LN_MAX], *p;
+
+    while (ln_recv(buf)) {
+        if (buf[0] == 'E') {
+            memcpy((char *)far, (char *)found, sizeof(far));
+            fars = founds;
+            founds = 0;
+        } else if (buf[0] == 'G' && founds < 9) {
+            p = strchr(buf, ' ');
+            if (p == NULL)
+                continue;
+            *p++ = 0;
+            sprintf(found[founds].where, "%d", atoi(buf + 1));
+            strncpy(found[founds].who, p, 31);
+            found[founds++].who[31] = 0;
+        }
+    }
+    if (!ln_up()) {
+        strcpy(error, "The connection to the other node has ended");
+        state = PR_LOST;
+    }
+}
+
 int pr_list(struct pr_game *list, int max)
 {
-    return box_list(list, max);
+    int i;
+
+    if (!remote)
+        return box_list(list, max);
+    far_list();
+    for (i = 0; i < fars && i < max; i++)
+        list[i] = far[i];
+    return i;
+}
+
+/* Like pr_recv, for a game on another node */
+static int far_recv(char *text)
+{
+    char buf[LN_MAX];
+
+    while ((state == PR_JOINING || state == PR_LINKED) && ln_recv(buf)) {
+        if (buf[0] == 'Y' && state == PR_JOINING) {
+            state = PR_LINKED;
+            return 0;
+        } else if (buf[0] == 'N' || buf[0] == 'B') {
+            state = PR_LOST;
+        } else if (buf[0] == 'D' && strlen(buf + 1) < PR_TEXT) {
+            strcpy(text, buf + 1);
+            return 1;
+        }
+    }
+    if (state != PR_NONE && !ln_up())
+        state = PR_LOST;
+    return 0;
 }
 
 static int start(void)
@@ -1587,6 +1713,13 @@ int pr_join(char *where)
 {
     char buf[40];
 
+    if (remote) {
+        sprintf(buf, "J%.30s", where);
+        state = PR_JOINING;
+        if (!ln_send(buf))
+            state = PR_LOST;
+        return 1;
+    }
     if (!start())
         return 0;
     sprintf(buf, "H%s", own);
@@ -1608,7 +1741,7 @@ int pr_send(char *text)
         return 0;
     buf[0] = 'D';
     strcpy(buf + 1, text);
-    return box_send(buf);
+    return remote ? ln_send(buf) : box_send(buf);
 }
 
 static void hello(char *where, unsigned int sender)
@@ -1631,6 +1764,8 @@ int pr_recv(char *text)
     unsigned int sender;
     int gone;
 
+    if (remote)
+        return far_recv(text);
     gone = 0;
     while (state == PR_WAITING || state == PR_JOINING ||
            state == PR_LINKED) {
@@ -1679,8 +1814,11 @@ int pr_state(void)
 
 void pr_close(void)
 {
-    if (state == PR_LINKED)
+    if (remote)
+        ln_close();             /* PAIRNET notices that */
+    else if (state == PR_LINKED)
         (void)box_send("B");
+    remote = 0;
     box_close();
     own[0] = 0;
     state = PR_NONE;
@@ -1692,6 +1830,305 @@ char *pr_where(void)
 }
 
 char *pr_error(void)
+{
+    return error;
+}
+$$END$$
+$ WRITE SYS$OUTPUT "NETLINK.H"
+$ CREATE NETLINK.H
+$ DECK/DOLLARS="$$END$$"
+/*
+ * NETLINK.H - a connection to a program on another node (DECnet)
+ *
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
+ */
+#ifndef NETLINK_H
+#define NETLINK_H
+
+#define LN_MAX 200              /* longest message, including the 0 */
+
+/* All return 0 when they fail */
+int   ln_open(char *node, char *user, char *password, char *task);
+int   ln_accept(void);          /* in the program that was called */
+int   ln_send(char *text);      /* never waits */
+int   ln_recv(char *text);      /* 1 = a message has arrived. Never waits */
+int   ln_up(void);              /* 1 = connected */
+void  ln_close(void);
+char *ln_error(void);           /* why ln_open failed */
+
+#endif
+$$END$$
+$ WRITE SYS$OUTPUT "NETLINK.C"
+$ CREATE NETLINK.C
+$ DECK/DOLLARS="$$END$$"
+/*
+ * NETLINK.C - a connection to a program on another node (DECnet)
+ *
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
+ *
+ * ln_open connects to NODE"USER PASSWORD"::"TASK=name". The other node
+ * then runs the object of that name or, if there is none, name.COM in the
+ * login directory of the user. The program there calls ln_accept. This
+ * needs no privilege except NETMBX. On Unix, for tests, the program is
+ * started on the same computer.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include "netlink.h"
+
+/* Detect VMS: VAX C or DEC C (VAX, AXP) */
+#ifdef VMS
+#define ON_VMS 1
+#else
+#ifdef VAXC
+#define ON_VMS 1
+#else
+#ifdef __VMS
+#define ON_VMS 1
+#endif
+#endif
+#endif
+
+static int up = 0;
+static char error[100] = "";
+
+/* Copies in capitals, 0 = characters that do not belong there */
+static int copy_part(char *to, char *from, int max, int any)
+{
+    int c;
+
+    for (; (c = *from & 0xFF) != 0; from++) {
+        if (max-- <= 0 || c <= ' ' || c > 126 || c == '"')
+            return 0;
+        if (!any && !isalnum(c) && c != '$' && c != '_' && c != '.')
+            return 0;
+        *to++ = (char)(islower(c) ? toupper(c) : c);
+    }
+    *to = 0;
+    return 1;
+}
+
+#ifdef ON_VMS
+#include <iodef.h>
+#include <descrip.h>
+extern int sys$assign();
+extern int sys$dassgn();
+extern int sys$getmsg();
+extern int sys$qio();
+
+#define FLAG_IN  10             /* event flags */
+#define FLAG_OUT 11
+#define SLOTS    8              /* messages on their way */
+
+static unsigned short chan = 0;
+static char in_buf[LN_MAX];
+static unsigned short in_iosb[4];
+static char out_buf[SLOTS][LN_MAX];
+static unsigned short out_iosb[SLOTS][4];
+
+static void set_desc(struct dsc$descriptor_s *d, char *text, int len)
+{
+    d->dsc$w_length = len;
+    d->dsc$b_dtype = DSC$K_DTYPE_T;
+    d->dsc$b_class = DSC$K_CLASS_S;
+    d->dsc$a_pointer = text;
+}
+
+/* A read is always waiting, in_iosb changes when it is done */
+static void read_next(void)
+{
+    in_iosb[0] = 0;
+    if (!(sys$qio(FLAG_IN, chan, IO$_READVBLK, in_iosb, 0, 0,
+                  in_buf, LN_MAX - 1, 0, 0, 0, 0) & 1))
+        up = 0;
+}
+
+static int link_open(char *name)
+{
+    struct dsc$descriptor_s d;
+    unsigned short len;
+    int i, status;
+
+    set_desc(&d, name, strlen(name));
+    status = sys$assign(&d, &chan, 0, 0);
+    if (!(status & 1)) {
+        chan = 0;
+        len = 0;
+        set_desc(&d, error, sizeof(error) - 1);
+        (void)sys$getmsg(status, &len, &d, 1, 0);
+        error[len] = 0;
+        return 0;
+    }
+    for (i = 0; i < SLOTS; i++)
+        out_iosb[i][0] = 1;
+    up = 1;
+    read_next();
+    return up;
+}
+
+int ln_accept(void)
+{
+    ln_close();
+    return link_open("SYS$NET");
+}
+
+static int link_call(char *node, char *user, char *password, char *task)
+{
+    char name[160];
+
+    if (*user)
+        sprintf(name, "%s\"%s %s\"::\"TASK=%s\"", node, user, password,
+                task);
+    else
+        sprintf(name, "%s::\"TASK=%s\"", node, task);
+    return link_open(name);
+}
+
+int ln_send(char *text)
+{
+    int i, len;
+
+    len = strlen(text);
+    if (!up || len >= LN_MAX)
+        return 0;
+    for (i = 0; i < SLOTS; i++)
+        if (out_iosb[i][0] != 0 && !(out_iosb[i][0] & 1))
+            up = 0;             /* an earlier message has failed */
+    for (i = 0; i < SLOTS && out_iosb[i][0] == 0; i++)
+        ;
+    if (!up || i == SLOTS)
+        return 0;
+    strcpy(out_buf[i], text);
+    out_iosb[i][0] = 0;
+    if (!(sys$qio(FLAG_OUT, chan, IO$_WRITEVBLK, out_iosb[i], 0, 0,
+                  out_buf[i], len, 0, 0, 0, 0) & 1)) {
+        out_iosb[i][0] = 1;
+        up = 0;
+    }
+    return up;
+}
+
+int ln_recv(char *text)
+{
+    if (!up || in_iosb[0] == 0)
+        return 0;
+    if (!(in_iosb[0] & 1)) {
+        up = 0;
+        return 0;
+    }
+    in_buf[in_iosb[1]] = 0;
+    strcpy(text, in_buf);
+    read_next();
+    return 1;
+}
+
+void ln_close(void)
+{
+    if (chan != 0)
+        (void)sys$dassgn(chan);
+    chan = 0;
+    up = 0;
+}
+#else
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <signal.h>
+#include <unistd.h>
+
+static int fd = -1;
+
+int ln_accept(void)
+{
+    fd = 3;
+    up = 1;
+    return 1;
+}
+
+static int link_call(char *node, char *user, char *password, char *task)
+{
+    char path[80], *p;
+    int pair[2];
+
+    (void)user;
+    /* For tests: node NOWHR does not exist, a password must be PASS */
+    if (strcmp(node, "NOWHR") == 0 ||
+        (*password && strcmp(password, "PASS") != 0)) {
+        strcpy(error, "login information invalid at remote node");
+        return 0;
+    }
+    if (socketpair(AF_UNIX, SOCK_SEQPACKET, 0, pair) != 0)
+        return 0;
+    signal(SIGCHLD, SIG_IGN);
+    sprintf(path, "./%s", task);
+    for (p = path; *p; p++)
+        *p = (char)tolower(*p);
+    if (fork() == 0) {
+        close(pair[0]);
+        (void)dup2(pair[1], 3);
+        execl(path, path, (char *)NULL);
+        _exit(1);
+    }
+    close(pair[1]);
+    fd = pair[0];
+    up = 1;
+    return 1;
+}
+
+int ln_send(char *text)
+{
+    if (!up || strlen(text) >= LN_MAX)
+        return 0;
+    if (send(fd, text, strlen(text), MSG_DONTWAIT | MSG_NOSIGNAL) < 0)
+        up = 0;
+    return up;
+}
+
+int ln_recv(char *text)
+{
+    long n;
+
+    if (!up)
+        return 0;
+    n = recv(fd, text, LN_MAX - 1, MSG_DONTWAIT);
+    if (n == 0)
+        up = 0;
+    if (n <= 0)
+        return 0;
+    text[n] = 0;
+    return 1;
+}
+
+void ln_close(void)
+{
+    if (fd >= 0)
+        close(fd);
+    fd = -1;
+    up = 0;
+}
+#endif
+
+int ln_open(char *node, char *user, char *password, char *task)
+{
+    char n[32], u[33], p[33];
+
+    ln_close();
+    error[0] = 0;
+    if (*node == 0 || !copy_part(n, node, 31, 0) ||
+        !copy_part(u, user, 32, 0) || !copy_part(p, password, 32, 1)) {
+        strcpy(error, "Not a valid node, user or password");
+        return 0;
+    }
+    return link_call(n, u, p, task);
+}
+
+int ln_up(void)
+{
+    return up;
+}
+
+char *ln_error(void)
 {
     return error;
 }
@@ -2391,6 +2828,7 @@ static int wins, losses, won;
 static int side, shot_x, shot_y, flight, burst, asked, result;
 static int asking;              /* 1 = "really leave?" */
 static char me[NAME + 1], other[NAME + 1], note[81];
+static char node[8];            /* where we look for games, "" = here */
 static int sound;
 static int leave = 0;           /* 1 = end the program */
 
@@ -3109,6 +3547,69 @@ static void draw_title(void)
         }
 }
 
+/* One line of input at x, y. 0 = given up with ESC or CTRL/C */
+static int input(int y, char *label, char *text, int max, int hidden)
+{
+    char buf[80];
+    int c, n;
+
+    text[0] = 0;
+    for (n = 0; ; ) {
+        for (c = 0; c < n; c++)
+            buf[c] = hidden ? '*' : text[c];
+        strcpy(buf + n, "_                                ");
+        st_put(20, y, label, ST_WHITE | ST_BOLD);
+        st_put(32, y, buf, ST_YELLOW | ST_BOLD);
+        st_show();
+        st_frame(FRAME);
+        while ((c = st_key()) != ST_NOKEY) {
+            if (c == 13) {
+                st_put(32 + n, y, " ", 0);
+                return 1;
+            }
+            if (c == 27)
+                return 0;
+            if ((c == 127 || c == 8) && n > 0)
+                n--;
+            else if (c > ' ' && c < 127 && n < max)
+                text[n++] = (char)c;
+            text[n] = 0;
+        }
+        if (st_break())
+            return 0;
+    }
+}
+
+/* Look for games on another node; the own one if nothing is entered */
+static void choose_node(void)
+{
+    char user[33], password[33];
+
+    node[0] = user[0] = password[0] = 0;
+    draw_title();
+    middle(10, "Join a game on another node", ST_WHITE | ST_BOLD);
+    middle(17, "Leave the user empty if PAIRNET is an object there",
+           ST_WHITE);
+    middle(18, "or if you have a proxy account", ST_WHITE);
+    middle(22, "RETURN next   ESC back", ST_WHITE);
+    if (input(12, "Node:", node, 6, 0) && node[0] &&
+        input(13, "User:", user, 12, 0) &&
+        (user[0] == 0 || input(14, "Password:", password, 31, 1))) {
+        middle(20, "Connecting ...", ST_YELLOW | ST_BOLD);
+        st_show();
+        if (pr_node(node, user, password)) {
+            note[0] = 0;
+        } else {
+            strcpy(note, pr_error());
+            node[0] = 0;
+        }
+    } else {
+        node[0] = 0;
+        (void)pr_node("", "", "");
+    }
+    memset(password, 0, sizeof(password));
+}
+
 /* 1 = connected */
 static int lobby(int *opened)
 {
@@ -3121,6 +3622,7 @@ static int lobby(int *opened)
     next = 0;
     text[0] = 0;
     note[0] = 0;
+    node[0] = 0;
     *opened = 0;
     for (;;) {
         /* A message would be too early here, but this drives the state */
@@ -3131,8 +3633,11 @@ static int lobby(int *opened)
         if (i == PR_LINKED)
             return 1;
         if (i == PR_LOST) {
-            strcpy(note, "Somebody else was faster, or nobody answered.");
+            strcpy(note, *pr_error() ? pr_error() :
+                   "Somebody else was faster, or nobody answered.");
             pr_close();
+            node[0] = 0;
+            games = 0;
         }
         if (i == PR_NONE && st_ms() >= next) {
             games = pr_list(list, 9);
@@ -3148,16 +3653,20 @@ static int lobby(int *opened)
         } else if (i == PR_JOINING) {
             middle(12, "Connecting ...", ST_YELLOW | ST_BOLD);
         } else {
-            middle(10, games ? "Open games:" : "There is no open game yet",
-                   ST_WHITE | ST_BOLD);
+            sprintf(buf, "%s%s%s", games ? "Open games" :
+                    "There is no open game yet", node[0] ? " on node " : "",
+                    node);
+            middle(10, buf, ST_WHITE | ST_BOLD);
             for (c = 0; c < games; c++) {
                 sprintf(buf, "%d   %-12.12s  (number %s)", c + 1,
                         list[c].who, list[c].where);
                 st_put(26, 11 + c, buf, ST_GREEN | ST_BOLD);
             }
             middle(21, note, ST_RED | ST_BOLD);
-            middle(22, games ? "O open a new game   1-9 join   Q quit" :
-                   "O open a new game   Q quit", ST_YELLOW | ST_BOLD);
+            middle(22, games ?
+                   "O open a new game   1-9 join   N other node   Q quit" :
+                   "O open a new game   N other node   Q quit",
+                   ST_YELLOW | ST_BOLD);
             if (!sound)
                 middle(23, "(no sound: this terminal is not SIDTERM)",
                        ST_BLUE);
@@ -3173,7 +3682,11 @@ static int lobby(int *opened)
                     pr_close();
             } else if (c == 'q' || c == 'Q') {
                 return 0;
+            } else if (c == 'n' || c == 'N') {
+                choose_node();
+                games = 0;
             } else if (c == 'o' || c == 'O') {
+                node[0] = 0;
                 *opened = pr_open();
                 strcpy(note, *opened ? "" : pr_error());
             } else if (c >= '1' && c < '1' + games) {
@@ -3219,6 +3732,108 @@ int main(void)
     pr_close();
     st_close();
     return 1;                   /* 1 means success on VMS */
+}
+$$END$$
+$ WRITE SYS$OUTPUT "PAIRNET.C"
+$ CREATE PAIRNET.C
+$ DECK/DOLLARS="$$END$$"
+/*
+ * PAIRNET.C - lets players on other nodes join the open games of this one
+ *
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
+ *
+ * DECnet starts this program when somebody connects to TASK=PAIRNET. It
+ * passes messages between the network and the game, see PAIRLIB.C.
+ *   from the guest:  I number of the kind of game    J game to join
+ *   to the guest:    G game, user    E end of the list
+ *                    Y accepted      N refused
+ *   both ways:       D text          B bye
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include "netlink.h"
+#include "pairlib.h"
+#include "sidlib.h"
+
+#define PAUSE 40                /* ms between two looks */
+#define IDLE_SECS 900           /* a guest who only looks at the list */
+
+static void send_list(void)
+{
+    struct pr_game list[9];
+    char buf[LN_MAX];
+    int i, n;
+
+    n = pr_list(list, 9);
+    for (i = 0; i < n; i++) {
+        sprintf(buf, "G%.31s %.31s", list[i].where, list[i].who);
+        (void)ln_send(buf);
+        if (i % 4 == 3)
+            st_frame(PAUSE);    /* do not send too much at once */
+    }
+    (void)ln_send("E");
+}
+
+int main(void)
+{
+    char buf[LN_MAX], text[PR_TEXT];
+    time_t start, next;
+    int game, linked;
+
+    if (!ln_accept())
+        return 1;
+    game = linked = 0;
+    start = time(NULL);
+    next = 0;
+    while (ln_up()) {
+        while (ln_recv(buf)) {
+            if (buf[0] == 'I' && game == 0) {
+                game = atoi(buf + 1);
+                if (game < 1 || game > 50)
+                    return 1;
+                pr_init(game);
+            } else if (buf[0] == 'J' && game && pr_state() == PR_NONE) {
+                if (!pr_join(buf + 1))
+                    game = -1;
+            } else if (buf[0] == 'D' && linked) {
+                (void)pr_send(buf + 1);
+            } else if (buf[0] == 'B') {
+                pr_close();
+                return 1;
+            }
+        }
+        if (game > 0 && pr_state() == PR_NONE) {
+            if (time(NULL) >= next) {
+                send_list();
+                next = time(NULL) + 2;
+            }
+            if (time(NULL) - start > IDLE_SECS)
+                break;
+        }
+        while (pr_recv(text)) {
+            sprintf(buf, "D%s", text);
+            (void)ln_send(buf);
+        }
+        if (!linked && pr_state() == PR_LINKED) {
+            linked = 1;
+            (void)ln_send("Y");
+        }
+        if (game < 0 || pr_state() == PR_LOST) {
+            (void)ln_send(linked ? "B" : "N");
+            /* The guest hangs up when it has read this */
+            for (game = 0; game < 100 && ln_up(); game++) {
+                (void)ln_recv(buf);
+                st_frame(PAUSE);
+            }
+            break;
+        }
+        st_frame(PAUSE);
+    }
+    pr_close();
+    ln_close();
+    return 1;
 }
 $$END$$
 $ WRITE SYS$OUTPUT "ORGAN.C"
@@ -3294,7 +3909,7 @@ $$END$$
 $ WRITE SYS$OUTPUT "SIDBUILD.COM"
 $ CREATE SIDBUILD.COM
 $ DECK/DOLLARS="$$END$$"
-$! SIDBUILD.COM - build SIDLIB.OLB, JELLYFISH.EXE, FOGFLEET.EXE, ORGAN.EXE
+$! SIDBUILD.COM - build SIDLIB.OLB, JELLYFISH.EXE, FOGFLEET.EXE ...
 $!
 $!   @SIDBUILD         finds the compiler itself
 $!   @SIDBUILD VAXC    uses VAX C
@@ -3339,10 +3954,12 @@ $ WRITE SYS$OUTPUT "  SIDLIB.C"
 $ 'CCCMD' SIDLIB.C
 $ WRITE SYS$OUTPUT "  PAIRLIB.C"
 $ 'CCCMD' PAIRLIB.C
-$ LIBRARY/CREATE/OBJECT SIDLIB.OLB SIDLIB.OBJ,PAIRLIB.OBJ
+$ WRITE SYS$OUTPUT "  NETLINK.C"
+$ 'CCCMD' NETLINK.C
+$ LIBRARY/CREATE/OBJECT SIDLIB.OLB SIDLIB.OBJ,PAIRLIB.OBJ,NETLINK.OBJ
 $ I = 0
 $NEXT:
-$ M = F$ELEMENT(I,",","JELLYFISH,FOGFLEET,ORGAN")
+$ M = F$ELEMENT(I,",","JELLYFISH,FOGFLEET,PAIRNET,ORGAN")
 $ IF M .EQS. "," THEN GOTO FINISHED
 $ WRITE SYS$OUTPUT "  ",M,".C"
 $ 'CCCMD' 'M'.C
@@ -3363,6 +3980,10 @@ $ I = I + 1
 $ GOTO NEXT
 $!
 $FINISHED:
+$! For players on other nodes, see SIDLIB.TXT
+$ OPEN/WRITE SID_OUT PAIRNET.COM
+$ WRITE SID_OUT "$ RUN ",PROC_DEV,PROC_DIR,"PAIRNET.EXE"
+$ CLOSE SID_OUT
 $ WRITE SYS$OUTPUT "Done. To play: RUN JELLYFISH or RUN FOGFLEET"
 $ SET DEFAULT 'OLD_DIR'
 $ EXIT 1

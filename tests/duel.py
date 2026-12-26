@@ -1,5 +1,6 @@
 """Two players fight Fog Fleet in two pseudo terminals. Needs Linux and pyte.
-Usage: python3 tests/duel.py ./fogfleet [BATTLES]
+Usage: python3 tests/duel.py ./fogfleet [BATTLES [net]]
+  net = the second player comes from another node, through ./pairnet
 One player answers like SIDTERM, the other like a plain VT100. The
 players mostly know where to aim, so a battle takes about a minute. Checks
 that both see the same battle, that a game cannot be joined twice and that a
@@ -7,7 +8,7 @@ crash of the other side is noticed; writes screens (d_*.txt) and tones (d_tones.
 """
 import pty,os,sys,time,select,re,tty,fcntl,termios,struct,random,pyte
 exe=sys.argv[1]; battles=int(sys.argv[2]) if len(sys.argv)>2 else 1
-random.seed(7)
+net=len(sys.argv)>3; random.seed(7)
 class P:
     def __init__(s,name,sid):
         s.name,s.sid,s.pend,s.asked,s.tones,s.n,s.t0=name,sid,b'',0,[],0,time.time()
@@ -55,7 +56,16 @@ x.key(' '); wait(has(x,'O open')); G.key('q'); time.sleep(.3); G.poll(); both=(A
 wait(has(B,'no open game'),what='empty list')
 A.key('o'); wait(has(A,'Your game is open')); A.snap('wait'); A.key('q'); wait(has(A,'O open'))
 wait(has(B,'no open game')); A.key('o')
-wait(has(B,'1   ')); B.snap('lobby'); B.key('1')
+wait(has(B,'1   ')); B.snap('lobby')
+def enter(node,user='',pw=''):
+    B.key('n'); wait(has(B,'Node:')); B.key(node+'\r'); wait(has(B,'User:')); B.key(user+'\r')
+    if user: wait(has(B,'Password:')); B.key(pw+'\r')
+if net:
+    enter('NOWHR'); wait(has(B,'information invalid')); enter('VAX2','ME','WRONG'); wait(has(B,'information invalid'))
+    B.key('n'); wait(has(B,'Node:')); B.key('\x1b'); wait(has(B,'O open'))
+    enter('VAX2','ME','PASS'); wait(has(B,'on node')); wait(has(B,'1   ')); B.snap('net')
+    assert 'PASS' not in B.text()
+B.key('1')
 print('lobby ok')
 won={}
 for r in range(battles):

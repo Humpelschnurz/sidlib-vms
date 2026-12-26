@@ -1,9 +1,12 @@
 # Only for tests on Unix. On VMS: @SIDBUILD
 CFLAGS = -std=c89 -pedantic -Wall -Wextra -O2
-all: jellyfish organ fogfleet
+all: jellyfish organ fogfleet pairnet
 jellyfish: jellyfish.c sidlib.c sidlib.h
 	$(CC) $(CFLAGS) -o jellyfish jellyfish.c sidlib.c
 organ: organ.c sidlib.c sidlib.h
 	$(CC) $(CFLAGS) -o organ organ.c sidlib.c
-fogfleet: fogfleet.c pairlib.c pairlib.h sidlib.c sidlib.h
-	$(CC) $(CFLAGS) -o fogfleet fogfleet.c pairlib.c sidlib.c
+PAIR = pairlib.c netlink.c sidlib.c
+fogfleet: fogfleet.c $(PAIR) pairlib.h netlink.h sidlib.h
+	$(CC) $(CFLAGS) -o fogfleet fogfleet.c $(PAIR)
+pairnet: pairnet.c $(PAIR) pairlib.h netlink.h sidlib.h
+	$(CC) $(CFLAGS) -o pairnet pairnet.c $(PAIR)

@@ -1,9 +1,9 @@
-SIDLIB 3 - screen, keys and SID sound for C programs running in SIDTERM
+SIDLIB 4 - screen, keys and SID sound for C programs running in SIDTERM
 ======================================================================
 Deutsche Anleitung: LIESMICH.TXT
 
 INSTALLING
-  $ @SIDLIB_3               checks the file, creates the sources, builds
+  $ @SIDLIB_4               checks the file, creates the sources, builds
   $ RUN JELLYFISH           the game Jellyfish Alarm
   $ RUN FOGFLEET            the game Fog Fleet for two players
   $ RUN ORGAN               a small example, an organ
@@ -115,11 +115,32 @@ FOG FLEET
   If somebody installs FOGFLEET.EXE for all users: read and execute access
   to the file is enough, the game writes no files.
 
+FOG FLEET BETWEEN TWO NODES (DECnet)
+  One player opens a game as usual. The other one, on another node,
+  presses N and enters node, user and password for the node of the game.
+  The list then shows the games there. No privilege except NETMBX.
+  On the node of the game this must be prepared once, in one of two ways:
+  1. For one user: copy PAIRNET.COM, made by SIDBUILD, to the login
+     directory of the user that the guests will enter.
+       $ COPY PAIRNET.COM SYS$LOGIN:
+     A proxy account also works, then the user stays empty.
+  2. For everybody, by the system manager: a DECnet object. The guests
+     then leave the user empty. Use an account without privileges, it
+     must be able to read PAIRNET.COM and PAIRNET.EXE.
+       NCP> DEFINE OBJECT PAIRNET NUMBER 0 FILE disk:[dir]PAIRNET.COM -
+            USER name PASSWORD password
+     and the same with SET instead of DEFINE.
+  PAIRNET only lists open games and passes messages on. User and password
+  cross the network unencrypted, as with every DECnet copy.
+  Nodes of one VAXcluster count as different nodes here.
+
 TWO PLAYERS IN YOUR OWN PROGRAMS (pairlib.h, also in SIDLIB.OLB)
   Connects two programs and passes short texts between them.
   pr_init(number)      number of your game, 1 to 50, the same on both sides
   pr_open()            offers a game, 0 = failed
   pr_list(list, max)   finds open games: list[i].where and list[i].who
+  pr_node(node, user, password)
+                       lists and joins games on another node, "" = here
   pr_join(where)       joins one, 0 = failed
   pr_recv(text)        1 = a message has arrived. Never waits. Call it
                        regularly, it also moves pr_state on

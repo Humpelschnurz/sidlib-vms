@@ -47,6 +47,7 @@ static int wins, losses, won;
 static int side, shot_x, shot_y, flight, burst, asked, result;
 static int asking;              /* 1 = "really leave?" */
 static char me[NAME + 1], other[NAME + 1], note[81];
+static char node[8];            /* where we look for games, "" = here */
 static int sound;
 static int leave = 0;           /* 1 = end the program */
 
@@ -765,6 +766,69 @@ static void draw_title(void)
         }
 }
 
+/* One line of input at x, y. 0 = given up with ESC or CTRL/C */
+static int input(int y, char *label, char *text, int max, int hidden)
+{
+    char buf[80];
+    int c, n;
+
+    text[0] = 0;
+    for (n = 0; ; ) {
+        for (c = 0; c < n; c++)
+            buf[c] = hidden ? '*' : text[c];
+        strcpy(buf + n, "_                                ");
+        st_put(20, y, label, ST_WHITE | ST_BOLD);
+        st_put(32, y, buf, ST_YELLOW | ST_BOLD);
+        st_show();
+        st_frame(FRAME);
+        while ((c = st_key()) != ST_NOKEY) {
+            if (c == 13) {
+                st_put(32 + n, y, " ", 0);
+                return 1;
+            }
+            if (c == 27)
+                return 0;
+            if ((c == 127 || c == 8) && n > 0)
+                n--;
+            else if (c > ' ' && c < 127 && n < max)
+                text[n++] = (char)c;
+            text[n] = 0;
+        }
+        if (st_break())
+            return 0;
+    }
+}
+
+/* Look for games on another node; the own one if nothing is entered */
+static void choose_node(void)
+{
+    char user[33], password[33];
+
+    node[0] = user[0] = password[0] = 0;
+    draw_title();
+    middle(10, "Join a game on another node", ST_WHITE | ST_BOLD);
+    middle(17, "Leave the user empty if PAIRNET is an object there",
+           ST_WHITE);
+    middle(18, "or if you have a proxy account", ST_WHITE);
+    middle(22, "RETURN next   ESC back", ST_WHITE);
+    if (input(12, "Node:", node, 6, 0) && node[0] &&
+        input(13, "User:", user, 12, 0) &&
+        (user[0] == 0 || input(14, "Password:", password, 31, 1))) {
+        middle(20, "Connecting ...", ST_YELLOW | ST_BOLD);
+        st_show();
+        if (pr_node(node, user, password)) {
+            note[0] = 0;
+        } else {
+            strcpy(note, pr_error());
+            node[0] = 0;
+        }
+    } else {
+        node[0] = 0;
+        (void)pr_node("", "", "");
+    }
+    memset(password, 0, sizeof(password));
+}
+
 /* 1 = connected */
 static int lobby(int *opened)
 {
@@ -777,6 +841,7 @@ static int lobby(int *opened)
     next = 0;
     text[0] = 0;
     note[0] = 0;
+    node[0] = 0;
     *opened = 0;
     for (;;) {
         /* A message would be too early here, but this drives the state */
@@ -787,8 +852,11 @@ static int lobby(int *opened)
         if (i == PR_LINKED)
             return 1;
         if (i == PR_LOST) {
-            strcpy(note, "Somebody else was faster, or nobody answered.");
+            strcpy(note, *pr_error() ? pr_error() :
+                   "Somebody else was faster, or nobody answered.");
             pr_close();
+            node[0] = 0;
+            games = 0;
         }
         if (i == PR_NONE && st_ms() >= next) {
             games = pr_list(list, 9);
@@ -804,16 +872,20 @@ static int lobby(int *opened)
         } else if (i == PR_JOINING) {
             middle(12, "Connecting ...", ST_YELLOW | ST_BOLD);
         } else {
-            middle(10, games ? "Open games:" : "There is no open game yet",
-                   ST_WHITE | ST_BOLD);
+            sprintf(buf, "%s%s%s", games ? "Open games" :
+                    "There is no open game yet", node[0] ? " on node " : "",
+                    node);
+            middle(10, buf, ST_WHITE | ST_BOLD);
             for (c = 0; c < games; c++) {
                 sprintf(buf, "%d   %-12.12s  (number %s)", c + 1,
                         list[c].who, list[c].where);
                 st_put(26, 11 + c, buf, ST_GREEN | ST_BOLD);
             }
             middle(21, note, ST_RED | ST_BOLD);
-            middle(22, games ? "O open a new game   1-9 join   Q quit" :
-                   "O open a new game   Q quit", ST_YELLOW | ST_BOLD);
+            middle(22, games ?
+                   "O open a new game   1-9 join   N other node   Q quit" :
+                   "O open a new game   N other node   Q quit",
+                   ST_YELLOW | ST_BOLD);
             if (!sound)
                 middle(23, "(no sound: this terminal is not SIDTERM)",
                        ST_BLUE);
@@ -829,7 +901,11 @@ static int lobby(int *opened)
                     pr_close();
             } else if (c == 'q' || c == 'Q') {
                 return 0;
+            } else if (c == 'n' || c == 'N') {
+                choose_node();
+                games = 0;
             } else if (c == 'o' || c == 'O') {
+                node[0] = 0;
                 *opened = pr_open();
                 strcpy(note, *opened ? "" : pr_error());
             } else if (c >= '1' && c < '1' + games) {

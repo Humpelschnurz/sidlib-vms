@@ -11,7 +11,7 @@ Drei Beispiele liegen dabei:
   Weltraumquallen treiben auf das Riff zu.
 - **Fog Fleet** (Nebelflotte), das alte Spiel mit Papier und Bleistift für
   zwei: Jeder sitzt an einem Terminal derselben VAX und sucht die Flotte des
-  anderen im Nebel.
+  anderen im Nebel. Über DECnet geht das auch zwischen zwei Knoten.
 - **ORGAN**, das kleinste Beispiel: die Tastatur als Orgel.
 
 [English version](README.md)
@@ -32,10 +32,10 @@ mit 9600 Baud ist das zu viel.
 
 ## Installieren unter VMS
 
-[`SIDLIB_3.COM`](SIDLIB_3.COM) als Textdatei auf die VAX kopieren. Die Datei
+[`SIDLIB_4.COM`](SIDLIB_4.COM) als Textdatei auf die VAX kopieren. Die Datei
 enthält alle Quellen, prüft sich selbst auf Übertragungsfehler und baut dann:
 
-    $ @SIDLIB_3             ! wahlweise mit VAXC oder DECC dahinter
+    $ @SIDLIB_4             ! wahlweise mit VAXC oder DECC dahinter
     $ RUN JELLYFISH
     $ RUN FOGFLEET          ! zu zweit, jeder an einem Terminal
     $ RUN ORGAN
@@ -50,7 +50,7 @@ auf der VAX an, dazu die englische Fassung `SIDLIB.TXT`.
 
 ## Aus den Quellen
 
-- `python3 mkinstall.py 4` erzeugt `SIDLIB_4.COM` aus den Quellen.
+- `python3 mkinstall.py 5` erzeugt `SIDLIB_5.COM` aus den Quellen.
 - `make` baut die Beispiele zum Testen unter Linux.
 - `tests/duel.py` lässt zwei Spieler unter Linux gegeneinander antreten.
 - `tests/bot.py` spielt das Spiel unter Linux in einem Pseudoterminal,

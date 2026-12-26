@@ -2,6 +2,7 @@
 /jellyfish
 /organ
 /fogfleet
+/pairnet
 /tempo
 *.o
 *.obj

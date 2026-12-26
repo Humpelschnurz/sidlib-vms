@@ -24,6 +24,7 @@ struct pr_game {
 };
 
 void  pr_init(int game);
+int   pr_node(char *node, char *user, char *password);  /* 0 = failed */
 int   pr_list(struct pr_game *list, int max);   /* open games */
 int   pr_open(void);            /* offer a game, 0 = failed */
 int   pr_join(char *where);     /* join a game, 0 = failed */

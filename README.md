@@ -31,10 +31,10 @@ many for a serial line at 9600 baud.
 
 ## Installing on VMS
 
-Copy [`SIDLIB_3.COM`](SIDLIB_3.COM) to the VAX as a text file. It contains all
+Copy [`SIDLIB_4.COM`](SIDLIB_4.COM) to the VAX as a text file. It contains all
 sources, checks itself for transfer errors and then builds:
 
-    $ @SIDLIB_3             ! add VAXC or DECC to choose the compiler
+    $ @SIDLIB_4             ! add VAXC or DECC to choose the compiler
     $ RUN JELLYFISH
     $ RUN FOGFLEET          ! two players, each at a terminal
     $ RUN ORGAN
@@ -157,16 +157,27 @@ Ships must not touch each other, not even at the corners. A hit gives another
 shot, water ends the turn. Around a sunk ship the fog clears by itself. The
 guest opens the first battle, after that the loser of the last one.
 
+### Between two nodes
+
+One player opens a game as usual. The other one, on another node, presses **N**
+and enters node, user and password for the node of the game. Only `NETMBX` is
+needed. There, somebody prepares this once: either copy `PAIRNET.COM`, made by
+the build, to the login directory of that user, or let the system manager define
+a DECnet object `PAIRNET`, then guests need no password. Details are in
+[sidlib.txt](sidlib.txt).
+
 ## Two players in your own programs
 
 `pairlib.h` connects two programs and passes short texts between them. The game
-knows nothing about how that works; on VMS it is a pair of temporary mailboxes.
+knows nothing about how that works; on VMS it is a pair of temporary mailboxes,
+and DECnet between two nodes.
 
 | Call | Meaning |
 |---|---|
 | `pr_init(number)` | number of your game, 1 to 50, the same on both sides |
 | `pr_open()` | offers a game |
 | `pr_list(list, max)`, `pr_join(where)` | finds open games, joins one |
+| `pr_node(node, user, password)` | looks for games on another node |
 | `pr_recv(text)` | 1 = a message has arrived; never waits, call it regularly |
 | `pr_send(text)` | up to 99 characters |
 | `pr_state()` | `PR_NONE`, `PR_WAITING`, `PR_JOINING`, `PR_LINKED`, `PR_LOST` |
@@ -177,13 +188,14 @@ knows nothing about how that works; on VMS it is a pair of temporary mailboxes.
 
 | File | Contents |
 |---|---|
-| `SIDLIB_3.COM` | ready-made installation file, generated from the sources |
+| `SIDLIB_4.COM` | ready-made installation file, generated from the sources |
 | `sidlib.h`, `sidlib.c` | the library |
 | `pairlib.h`, `pairlib.c` | connection between two players |
+| `netlink.h`, `netlink.c`, `pairnet.c` | connection by DECnet and the program that answers it |
 | `jellyfish.c`, `fogfleet.c`, `organ.c` | the examples |
 | `sidlib.txt`, `liesmich.txt` | manual in English and German, part of the installation file |
 | `sidbuild.com`, `*.opt` | build procedure and linker options for VMS |
-| `mkinstall.py` | `python3 mkinstall.py 4` creates `SIDLIB_4.COM` |
+| `mkinstall.py` | `python3 mkinstall.py 5` creates `SIDLIB_5.COM` |
 | `makefile` | builds the examples on Linux, for testing |
 | `tests/bot.py` | plays the game in a pseudo terminal on Linux |
 | `tests/duel.py` | lets two players fight Fog Fleet on Linux |

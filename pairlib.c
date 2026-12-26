@@ -12,12 +12,16 @@
  *   H hello, followed by the mailbox of the sender    Y accepted
  *   N refused, already playing                        B bye
  *   D data, followed by the text
+ *
+ * A game on another node is reached through the program PAIRNET there,
+ * which passes the messages on. PAIRNET.C lists its messages.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "pairlib.h"
+#include "netlink.h"
 
 /* Detect VMS: VAX C or DEC C (VAX, AXP) */
 #ifdef VMS
@@ -41,6 +45,10 @@ static char own[32] = "";       /* own mailbox */
 static char error[80] = "";
 static unsigned int peer = 0;   /* process on the other side */
 static time_t since = 0;        /* start of joining, last check */
+static int remote = 0;          /* 1 = pr_node has connected us */
+static struct pr_game far[9];   /* open games there */
+static struct pr_game found[9]; /* the same, still arriving */
+static int fars = 0, founds = 0;
 
 #ifdef ON_VMS
 #include <iodef.h>
@@ -376,9 +384,84 @@ void pr_init(int game)
     game_id = game;
 }
 
+/* Look for games on another node. An empty name leads back to the own
+   node. Waits until the other node has answered */
+int pr_node(char *node, char *user, char *password)
+{
+    char buf[20];
+
+    pr_close();
+    error[0] = 0;
+    if (*node == 0)
+        return 1;
+    if (!ln_open(node, user, password, "PAIRNET")) {
+        strncpy(error, ln_error(), sizeof(error) - 1);
+        return 0;
+    }
+    remote = 1;
+    fars = founds = 0;
+    sprintf(buf, "I%d", game_id);
+    (void)ln_send(buf);
+    return 1;
+}
+
+/* The list arrives by itself every two seconds */
+static void far_list(void)
+{
+    char buf[LN_MAX], *p;
+
+    while (ln_recv(buf)) {
+        if (buf[0] == 'E') {
+            memcpy((char *)far, (char *)found, sizeof(far));
+            fars = founds;
+            founds = 0;
+        } else if (buf[0] == 'G' && founds < 9) {
+            p = strchr(buf, ' ');
+            if (p == NULL)
+                continue;
+            *p++ = 0;
+            sprintf(found[founds].where, "%d", atoi(buf + 1));
+            strncpy(found[founds].who, p, 31);
+            found[founds++].who[31] = 0;
+        }
+    }
+    if (!ln_up()) {
+        strcpy(error, "The connection to the other node has ended");
+        state = PR_LOST;
+    }
+}
+
 int pr_list(struct pr_game *list, int max)
 {
-    return box_list(list, max);
+    int i;
+
+    if (!remote)
+        return box_list(list, max);
+    far_list();
+    for (i = 0; i < fars && i < max; i++)
+        list[i] = far[i];
+    return i;
+}
+
+/* Like pr_recv, for a game on another node */
+static int far_recv(char *text)
+{
+    char buf[LN_MAX];
+
+    while ((state == PR_JOINING || state == PR_LINKED) && ln_recv(buf)) {
+        if (buf[0] == 'Y' && state == PR_JOINING) {
+            state = PR_LINKED;
+            return 0;
+        } else if (buf[0] == 'N' || buf[0] == 'B') {
+            state = PR_LOST;
+        } else if (buf[0] == 'D' && strlen(buf + 1) < PR_TEXT) {
+            strcpy(text, buf + 1);
+            return 1;
+        }
+    }
+    if (state != PR_NONE && !ln_up())
+        state = PR_LOST;
+    return 0;
 }
 
 static int start(void)
@@ -404,6 +487,13 @@ int pr_join(char *where)
 {
     char buf[40];
 
+    if (remote) {
+        sprintf(buf, "J%.30s", where);
+        state = PR_JOINING;
+        if (!ln_send(buf))
+            state = PR_LOST;
+        return 1;
+    }
     if (!start())
         return 0;
     sprintf(buf, "H%s", own);
@@ -425,7 +515,7 @@ int pr_send(char *text)
         return 0;
     buf[0] = 'D';
     strcpy(buf + 1, text);
-    return box_send(buf);
+    return remote ? ln_send(buf) : box_send(buf);
 }
 
 static void hello(char *where, unsigned int sender)
@@ -448,6 +538,8 @@ int pr_recv(char *text)
     unsigned int sender;
     int gone;
 
+    if (remote)
+        return far_recv(text);
     gone = 0;
     while (state == PR_WAITING || state == PR_JOINING ||
            state == PR_LINKED) {
@@ -496,8 +588,11 @@ int pr_state(void)
 
 void pr_close(void)
 {
-    if (state == PR_LINKED)
+    if (remote)
+        ln_close();             /* PAIRNET notices that */
+    else if (state == PR_LINKED)
         (void)box_send("B");
+    remote = 0;
     box_close();
     own[0] = 0;
     state = PR_NONE;

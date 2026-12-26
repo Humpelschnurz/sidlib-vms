@@ -1,7 +1,7 @@
-"""Creates SIDLIB_<n>.COM from the sources. Usage: python3 mkinstall.py 3"""
+"""Creates SIDLIB_<n>.COM from the sources. Usage: python3 mkinstall.py 4"""
 import re,sys
 n=sys.argv[1]
-fs="sidlib.txt liesmich.txt sidlib.h sidlib.c pairlib.h pairlib.c jellyfish.c fogfleet.c organ.c sidvaxc.opt siddecc.opt sidbuild.com".split()
+fs="sidlib.txt liesmich.txt sidlib.h sidlib.c pairlib.h pairlib.c netlink.h netlink.c jellyfish.c fogfleet.c pairnet.c organ.c sidvaxc.opt siddecc.opt sidbuild.com".split()
 head='''$! SIDLIB_%s.COM - C library for SIDTERM, Jellyfish Alarm and Fog Fleet
 $! Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
 $!   @SIDLIB_%s [VAXC|DECC]
