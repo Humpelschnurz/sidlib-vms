@@ -17,11 +17,12 @@ Three examples are included:
 
 ## Status
 
-Version 3 was built on a VAX with VMS 5.5-2H4 and DEC C without messages, and
-two sessions played a whole battle of Fog Fleet there through SIDTERM, both
-under the same user name with only `TMPMBX` and `NETMBX`. Two different users
-have not been tried yet. Jellyfish Alarm kept its 20 frames per second in
-version 1. **VAX C has not
+Version 4 was built on a VAX with VMS 5.5-2H4 and DEC C without messages. Two
+sessions played whole battles of Fog Fleet there through SIDTERM, on one node
+and over DECnet from the node to itself, with only `TMPMBX` and `NETMBX`. Two
+different machines and two different users have not been tried yet. Jellyfish
+Alarm kept its 20 frames per second in version 1.
+**VAX C has not
 been tested yet**, neither has Alpha; the build procedure contains a branch for
 both.
 
