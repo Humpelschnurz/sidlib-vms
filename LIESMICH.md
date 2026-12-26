@@ -20,8 +20,8 @@ Vier Beispiele liegen dabei:
 
 ## Stand
 
-Fassung 4 ist auf einer VAX mit VMS 5.5-2H4 und DEC C ohne Meldungen gebaut.
-Zwei Sitzungen haben über SIDTERM ganze Gefechte Fog Fleet gespielt, nur mit den
+Fassung 5 ist auf einer VAX mit VMS 5.5-2H4 und DEC C ohne Meldungen gebaut.
+Zwei Sitzungen haben über SIDTERM Fog Fleet und Sinking Pearls gespielt, nur mit den
 Rechten `TMPMBX` und `NETMBX`: auf einem Knoten und über DECnet zwischen dieser
 VAX und einer simulierten (SIMH) mit OpenVMS 7.3. Dort liefen die unter 5.5-2H4
 gebauten Programme unverändert. Zwei verschiedene Benutzer auf einem Knoten sind
