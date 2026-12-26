@@ -1,21 +1,21 @@
 /*
- * QUALLEN.C - Quallenalarm: Weltraumquallen treiben auf das Riff zu.
- * Ein Spiel fuer SIDTERM mit SIDLIB.
+ * JELLYFISH.C - Jellyfish Alarm: space jellyfish drift towards the reef.
+ * A game for SIDTERM, using SIDLIB.
  *
- * Copyright (c) 2026 Humpelschnurz, MIT-Lizenz, siehe SIDLIB.TXT
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
  */
 #include <stdio.h>
 #include <string.h>
 #include "sidlib.h"
 
-#define FRAME      50           /* ms, also 20 Bilder je Sekunde */
-#define FINE       256          /* so viele Teile hat eine Zeile */
-#define TOP        1            /* erste Zeile des Spielfelds */
-#define REEF       23           /* Zeile des Riffs */
+#define FRAME      50           /* ms, that is 20 frames per second */
+#define FINE       256          /* parts per screen line */
+#define TOP        1            /* first line of the playing field */
+#define REEF       23           /* line of the reef */
 #define BOAT_Y     21
 #define BOAT_W     7
 #define BOATS      3
-#define EXTRA_BOAT 2500         /* alle so viele Punkte ein Boot dazu */
+#define EXTRA_BOAT 2500         /* one more boat every so many points */
 
 #define MAX_JELLY  24
 #define MAX_LARVA  8
@@ -23,10 +23,10 @@
 #define MAX_STING  8
 #define MAX_PUFF   10
 
-/* Arten */
-#define MOON       0            /* Mondqualle */
-#define FIRE       1            /* Feuerqualle, zerfaellt in zwei Larven */
-#define GLASS      2            /* Glasqualle, meist kaum zu sehen */
+/* Kinds */
+#define MOON       0            /* moon jelly */
+#define FIRE       1            /* fire jelly, splits into two larvae */
+#define GLASS      2            /* glass jelly, mostly hard to see */
 
 struct jelly { int alive, kind, group, place, x, y; };
 struct thing { int alive, x, y, dx, age; };
@@ -39,9 +39,9 @@ static int jellies, wave, boats, boat_x, boat_dir, twin, pulse, tick;
 static int base, wave_size;
 static long score, record = 0, next_boat;
 static int sound;
-static int leave = 0;           /* 1 = Q wurde gedrueckt */
+static int leave = 0;           /* 1 = Q was pressed */
 
-/* ---- Toene ---- */
+/* ---- Sounds ---- */
 
 static struct sid_step snd_shot[] = {
     { 110, 1500, 420, SID_SAWTOOTH }, { 0, 0, 0, 0 } };
@@ -73,7 +73,7 @@ static struct sid_step snd_over[] = {
     { 220, 247, 0, SID_PULSE }, { 800, 165, 110, SID_PULSE },
     { 0, 0, 0, 0 } };
 
-/* Stimme 1: Boot, Stimme 2: Treffer, Stimme 3: Quallen */
+/* Voice 1: boat, voice 2: hits, voice 3: jellyfish */
 static void sound_setup(void)
 {
     sid_quiet();
@@ -84,17 +84,17 @@ static void sound_setup(void)
     sid_env(3, 1, 6, 9, 5);
 }
 
-/* ---- Hilfen ---- */
+/* ---- Helpers ---- */
 
 static long seed = 4711;
 
-static int dice(int n)          /* 0 bis n-1 */
+static int dice(int n)          /* 0 to n-1 */
 {
     seed = (seed * 171L + 11213L) % 53125L;
     return (int)(seed * n / 53125L);
 }
 
-/* Sinus: 64 Schritte im Kreis, Ergebnis -64 bis 64 */
+/* Sine: 64 steps per circle, result -64 to 64 */
 static int wobble(int a)
 {
     static int quarter[] = { 0, 6, 12, 19, 24, 30, 36, 41, 45, 49, 53, 56,
@@ -107,7 +107,7 @@ static int wobble(int a)
     return a < 32 ? v : -v;
 }
 
-/* Rundet auch bei negativen Zahlen auf jeder Maschine gleich */
+/* Rounds negative numbers the same way on every machine */
 static int scaled(int v, int size)
 {
     return (v * size + 64 * 64 + 32) / 64 - 64;
@@ -141,9 +141,9 @@ static void points(int n)
     }
 }
 
-/* ---- Wellen ---- */
+/* ---- Waves ---- */
 
-/* Drei Formationen im Wechsel: Ketten, Ringe, Vorhaenge */
+/* Three formations in turn: chains, rings, curtains */
 static void jelly_place(struct jelly *j)
 {
     int row, g, p;
@@ -152,17 +152,17 @@ static void jelly_place(struct jelly *j)
     g = j->group;
     p = j->place;
     switch (wave % 3) {
-    case 1:                     /* Ketten, schlaengeln gegeneinander */
+    case 1:                     /* chains, winding against each other */
         j->x = 9 + p * 9 + scaled(wobble(tick / 2 + g * 32), 8);
         j->y = row + g * 5 + 1 + scaled(wobble(tick + p * 9), 1);
         break;
-    case 2:                     /* Ringe, drehen sich */
+    case 2:                     /* rings, turning */
         j->x = 12 + g * 25 + scaled(wobble(tick / 3), 3) +
                scaled(wobble((g & 1 ? -tick : tick) + p * 64 / 6 + 16), 9);
         j->y = row + 4 + scaled(wobble((g & 1 ? -tick : tick) +
                                        p * 64 / 6), 4);
         break;
-    default:                    /* Vorhaenge, schwingen unten weiter */
+    default:                    /* curtains, swinging wider below */
         j->x = 7 + g * 12 + scaled(wobble(tick - p * 8), (p + 1) * 2);
         j->y = row + p * 3;
         break;
@@ -200,7 +200,7 @@ static void wave_start(void)
     wave_size = jellies;
 }
 
-/* ---- Zeichnen ---- */
+/* ---- Drawing ---- */
 
 static void draw_jelly(struct jelly *j)
 {
@@ -230,7 +230,7 @@ static void draw_reef(void)
 {
     int x;
 
-    /* a = Karomuster, q = Strich */
+    /* a = checkerboard, q = line */
     for (x = 0; x < ST_COLS; x += 10)
         st_put(x, REEF, x % 20 ? "aaqqaaaaqa" : "aqaaaqqaaa",
                ST_GREEN | ST_GRAPH);
@@ -246,10 +246,10 @@ static void draw_all(int show_boat)
     st_clear();
     for (i = 0; i < 10; i++)
         st_put(star_x[i], star_y[i], ".", ST_BLUE);
-    sprintf(buf, "PUNKTE %05ld   REKORD %05ld   WELLE %-3d   BOOTE %-2d",
+    sprintf(buf, "SCORE %05ld   RECORD %05ld   WAVE %-3d   BOATS %-2d",
             score, record, wave, boats);
     st_put(1, 0, buf, ST_WHITE);
-    st_put(57, 0, pulse ? "SCHALLSTOSS: X" : "SCHALLSTOSS: -",
+    st_put(57, 0, pulse ? "SONIC BLAST: X" : "SONIC BLAST: -",
            pulse ? ST_GREEN | ST_BOLD : ST_WHITE);
     draw_reef();
     for (i = 0; i < MAX_JELLY; i++)
@@ -281,7 +281,7 @@ static void middle(int y, char *s, int attr)
     st_put((ST_COLS - (int)strlen(s)) / 2, y, s, attr);
 }
 
-/* ---- Ein Schritt des Spiels ---- */
+/* ---- One step of the game ---- */
 
 static void fire(void)
 {
@@ -300,7 +300,7 @@ static void fire(void)
     sid_play(1, snd_shot);
 }
 
-/* Schallstoss: draengt alle Quallen zurueck, einmal je Welle */
+/* Sonic blast: pushes all jellyfish back, once per wave */
 static void blast(void)
 {
     if (!pulse)
@@ -382,7 +382,7 @@ static int larva_left(void)
     return 0;
 }
 
-/* 1 = das Boot ist getroffen oder eine Qualle am Riff */
+/* 1 = the boat was hit or a jellyfish reached the reef */
 static int move_enemies(void)
 {
     struct thing *t;
@@ -433,7 +433,7 @@ static int move_enemies(void)
         if (puff[i].alive && ++puff[i].age > 6)
             puff[i].alive = 0;
 
-    /* Flaschenpost: 100 Punkte und eine Weile zwei Schuesse */
+    /* Message in a bottle: 100 points and double shots for a while */
     if (bottle.alive) {
         if (tick % 2 == 0)
             bottle.x += bottle.dx;
@@ -446,7 +446,7 @@ static int move_enemies(void)
     return hit;
 }
 
-/* Quallen blubbern, je weniger es sind, desto schneller */
+/* Jellyfish bubble, faster when there are fewer of them */
 static void bubble(void)
 {
     static int wait = 0, high = 0;
@@ -458,9 +458,9 @@ static void bubble(void)
     sid_play(3, high ? snd_blub : snd_blob);
 }
 
-/* ---- Tasten und Ablauf ---- */
+/* ---- Keys and flow of the game ---- */
 
-/* Bild n Takte stehen lassen; ausser Q gelten dabei keine Tasten */
+/* Keep the picture for n frames; only Q works meanwhile */
 static void linger(int n)
 {
     int c;
@@ -474,9 +474,9 @@ static void linger(int n)
     }
 }
 
-/* Ein Terminal meldet kein Loslassen einer Taste. Deshalb faehrt das Boot
-   nach einem Tastendruck weiter, bis eine andere Richtung oder Halt kommt.
-   0 = aufhoeren */
+/* A terminal does not report when a key is released. So the boat keeps
+   moving after a key press until another direction or stop is pressed.
+   0 = quit */
 static int keys(void)
 {
     int c;
@@ -489,7 +489,7 @@ static int keys(void)
         case ST_UP: case ' ': fire(); break;
         case 'x': case 'X': blast(); break;
         case 'p': case 'P':
-            middle(12, "  PAUSE - weiter mit einer Taste  ", ST_REVERSE);
+            middle(12, "  PAUSED - press any key  ", ST_REVERSE);
             st_show();
             while (st_key() == ST_NOKEY && !st_break())
                 st_frame(FRAME);
@@ -516,12 +516,12 @@ static void sink(void)
     }
     memset((char *)sting, 0, sizeof(sting));
     memset((char *)larva, 0, sizeof(larva));
-    base -= 8 * FINE;           /* Luft holen */
+    base -= 8 * FINE;           /* room to breathe */
     if (base < TOP * FINE)
         base = TOP * FINE;
 }
 
-/* 0 = Spieler hat aufgehoert */
+/* 0 = the player quit */
 static int game(void)
 {
     char buf[40];
@@ -536,7 +536,7 @@ static int game(void)
     for (wave = 1; ; wave++) {
         wave_start();
         draw_all(1);
-        sprintf(buf, "WELLE %d", wave);
+        sprintf(buf, "WAVE %d", wave);
         middle(17, buf, ST_YELLOW | ST_BOLD);
         sid_play(1, snd_wave);
         linger(30);
@@ -576,8 +576,8 @@ static int title(void)
     for (;;) {
         st_clear();
         draw_reef();
-        middle(3, "Q U A L L E N A L A R M", ST_CYAN | ST_BOLD);
-        middle(5, "Weltraumquallen treiben auf das Riff zu. Halte sie auf!",
+        middle(3, "J E L L Y F I S H   A L A R M", ST_CYAN | ST_BOLD);
+        middle(5, "Space jellyfish are drifting towards the reef. Stop them!",
                ST_WHITE);
         for (i = 0; i < 3; i++) {
             show[i].kind = i;
@@ -586,18 +586,18 @@ static int title(void)
             show[i].y = 7 + i * 3;
             draw_jelly(&show[i]);
         }
-        st_put(36, 7, "Mondqualle     10 Punkte", ST_WHITE);
-        st_put(36, 10, "Feuerqualle    20, zerfaellt in Larven", ST_WHITE);
-        st_put(36, 13, "Glasqualle     40, kaum zu sehen", ST_WHITE);
+        st_put(36, 7, "Moon jelly     10 points", ST_WHITE);
+        st_put(36, 10, "Fire jelly     20, splits into larvae", ST_WHITE);
+        st_put(36, 13, "Glass jelly    40, hard to see", ST_WHITE);
         st_put(27, 16, "[~~]=", ST_GREEN | ST_BOLD);
-        st_put(36, 16, "Flaschenpost  100 und Doppelschuss", ST_WHITE);
-        middle(18, "Pfeile oder A/D fahren, Pfeil runter oder S haelt an",
+        st_put(36, 16, "Bottle        100 and double shots", ST_WHITE);
+        middle(18, "Arrows or A/D move, down arrow or S stops",
                ST_WHITE);
-        middle(19, "Leertaste schiesst   X Schallstoss   P Pause   Q Ende",
+        middle(19, "Space shoots   X sonic blast   P pause   Q quit",
                ST_WHITE);
-        middle(21, "LEERTASTE STARTET", ST_YELLOW | ST_BOLD);
+        middle(21, "PRESS SPACE TO START", ST_YELLOW | ST_BOLD);
         if (!sound)
-            middle(22, "(ohne Ton: das Terminal ist nicht SIDTERM)", ST_BLUE);
+            middle(22, "(no sound: this terminal is not SIDTERM)", ST_BLUE);
         st_show();
         st_frame(FRAME * 2);
         tick += 2;
@@ -620,20 +620,20 @@ int main(void)
 {
     sound = st_open();
     if (sound == ST_NOTERM) {
-        printf("QUALLEN braucht ein Terminal.\n");
+        printf("JELLYFISH needs a terminal.\n");
         return 1;
     }
     sound = sound == ST_SOUND;
     while (title() && game()) {
         draw_all(0);
         middle(10, "                          ", ST_REVERSE);
-        middle(11, "   DAS RIFF IST VERLOREN  ", ST_REVERSE);
+        middle(11, "     THE REEF IS LOST     ", ST_REVERSE);
         middle(12, "                          ", ST_REVERSE);
         sid_play(1, snd_over);
         linger(60);
         sid_quiet();
     }
     st_close();
-    printf("Punkte: %ld   Rekord: %ld\n", score, record);
-    return 1;                   /* unter VMS heisst 1 "gut" */
+    printf("Score: %ld   Record: %ld\n", score, record);
+    return 1;                   /* 1 means success on VMS */
 }

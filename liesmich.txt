@@ -1,0 +1,103 @@
+SIDLIB 2 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+====================================================================
+English manual: SIDLIB.TXT
+
+INSTALLIEREN
+  $ @SIDLIB_2               prueft die Datei, legt die Quellen an, baut
+  $ RUN JELLYFISH           das Spiel Jellyfish Alarm (Quallenalarm)
+  $ RUN ORGAN               kleines Beispiel, eine Orgel
+  Neu bauen: @SIDBUILD, wahlweise mit VAXC oder DECC dahinter.
+
+  Den Ton gibt es nur ueber SIDTERM ab 0.9. An anderen Terminals ab VT100
+  laeuft alles ohne Ton. Das Spiel schickt rund 5000 Zeichen je Sekunde,
+  fuer eine serielle Leitung mit 9600 Baud ist das zu viel.
+
+EIGENE PROGRAMME
+  #include "sidlib.h"
+  $ CC/DECC/PREFIX=ALL MEINS
+  $ LINK MEINS,SIDLIB/LIBRARY
+  Falls der Linker DECC$-Namen vermisst: ,SIDDECC.OPT/OPTIONS anhaengen.
+  Mit VAX C gehoert ,SIDVAXC.OPT/OPTIONS dahinter.
+
+GRUNDGERUEST
+  st_open();
+  for (;;) {
+      c = st_key();                     Taste oder ST_NOKEY
+      if (st_break() || c == 'q')
+          break;
+      st_clear();                       Bild jedes Mal ganz aufbauen
+      st_put(x, y, "Text", ST_RED);
+      st_show();                        schickt nur, was sich aenderte
+      st_frame(50);                     wartet, 20 Bilder je Sekunde
+  }
+  st_close();
+
+BILDSCHIRM (80 x 24, x und y ab 0)
+  st_open()        ST_NOTERM kein Terminal, ST_SILENT ohne Ton,
+                   ST_SOUND SIDTERM mit Ton
+  st_close()       stellt das Terminal zurueck; laeuft auch bei exit()
+  st_clear()       leert das neue Bild
+  st_put(x, y, text, attribut)
+                   Attribute mit | verbinden: ST_RED bis ST_WHITE,
+                   ST_BOLD ST_UNDER ST_BLINK ST_REVERSE ST_GRAPH
+                   (Grafikzeichen des VT100). Was ueber den Rand geht,
+                   wird abgeschnitten.
+  st_show()        zeigt das neue Bild und schickt es sofort ab
+  st_redraw()      das naechste st_show malt alles neu
+
+TASTEN UND ZEIT
+  st_key()         Zeichen, ST_UP ST_DOWN ST_LEFT ST_RIGHT oder ST_NOKEY.
+                   Wartet nie. Ein Terminal meldet nicht, wann eine Taste
+                   losgelassen wird.
+  st_break()       1, sobald CTRL/C gedrueckt wurde
+  st_ms()          Millisekunden seit st_open, in Schritten von 10
+  st_frame(ms)     wartet auf den naechsten Takt. Waehrenddessen laufen
+                   die Tonfolgen von sid_play weiter, also regelmaessig
+                   aufrufen.
+
+TON (Stimme 1 bis 3)
+  sid_volume(0 bis 15)              zuerst aufrufen, sonst bleibt es still
+  sid_env(stimme, a, d, s, r)       Huellkurve, je 0 bis 15
+  sid_pulse(stimme, 0 bis 4095)     Pulsbreite, noetig fuer SID_PULSE
+  sid_on(stimme, hz, welle)         SID_TRIANGLE SID_SAWTOOTH SID_PULSE
+                                    SID_NOISE
+  sid_off(stimme)
+  sid_play(stimme, folge)           spielt eine Folge nebenher ab
+  sid_busy(stimme)                  1, solange die Folge laeuft
+  sid_filter(grenze, resonanz, stimmen, art)
+                                    grenze 0 bis 2047; stimmen 1, 2, 4
+                                    addieren; SID_LOWPASS SID_BANDPASS
+                                    SID_HIGHPASS
+  sid_poke(register, wert)          direkt, Register 0 bis 24
+  sid_quiet()                       Stille, alle Register auf 0
+  sid_flush()                       sofort abschicken, sonst machen das
+                                    st_show und st_frame
+
+  Eine Tonfolge, hier ein fallender Ton und danach eine Pause:
+     static struct sid_step laser[] = {
+         { 110, 1500, 420, SID_SAWTOOTH },    ms, von Hz, nach Hz, Welle
+         {  50,    0,   0, 0 },               Hz = 0 ist eine Pause
+         {   0,    0,   0, 0 }                Ende
+     };
+     sid_play(1, laser);
+
+  st_open fragt das Terminal nach seinem Typ und schickt Ton nur, wenn
+  SIDTERM antwortet. Das laesst sich vor RUN festlegen:
+     $ DEFINE SIDLIB_SOUND NO       nie
+     $ DEFINE SIDLIB_SOUND YES      immer, ohne zu fragen
+
+JELLYFISH ALARM (QUALLENALARM)
+  Quallen treiben in Ketten, Ringen und Vorhaengen herab. Faellt eine auf
+  das Riff oder trifft etwas das Boot, ist ein Boot verloren.
+  Pfeil links/rechts oder A/D   fahren, bis eine andere Taste kommt
+  Pfeil runter oder S           anhalten
+  Leertaste oder Pfeil hoch     schiessen
+  X                             Schallstoss: draengt alle zurueck, einmal
+                                je Welle
+  P Pause, R Bild neu malen, Q Ende
+  Die Flaschenpost oben bringt 100 Punkte und 12 Sekunden Doppelschuss.
+  Alle 2500 Punkte gibt es ein Boot dazu.
+
+LIZENZ
+  MIT License, Copyright (c) 2026 Humpelschnurz.
+  Der Wortlaut steht in SIDLIB.TXT.

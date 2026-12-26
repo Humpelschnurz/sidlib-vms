@@ -1,12 +1,12 @@
 /*
- * SIDLIB.C - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+ * SIDLIB.C - screen, keys and SID sound for C programs running in SIDTERM
  *
- * Copyright (c) 2026 Humpelschnurz, MIT-Lizenz, siehe SIDLIB.TXT
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
  *
- * Der Ton geht als unsichtbare Steuerfolge durch die Terminalleitung:
- *   ESC _ S @TTTT RRWW RRWW ... ESC \     (ohne Leerzeichen)
- *   ESC _ S R ESC \                       Stille
- * TTTT = Millisekunden, RR = SID-Register, WW = Wert, alles hexadezimal.
+ * The sound travels in the terminal data as an invisible control sequence:
+ *   ESC _ S @TTTT RRVV RRVV ... ESC \     (without the blanks)
+ *   ESC _ S R ESC \                       silence
+ * TTTT = milliseconds, RR = SID register, VV = value, all hexadecimal.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,7 +14,7 @@
 #include <signal.h>
 #include "sidlib.h"
 
-/* VMS erkennen: VAX C oder DEC C (VAX, AXP) */
+/* Detect VMS: VAX C or DEC C (VAX, AXP) */
 #ifdef VMS
 #define ON_VMS 1
 #else
@@ -44,11 +44,11 @@ extern long write(int fd, const void *buf, unsigned long n);
 extern int isatty(int fd);
 #endif
 
-#define OBUF 512                /* so viel geht hoechstens in ein QIO */
-#define TONE_MAX 200            /* Laenge einer Tonfolge */
-#define SLICE 20                /* ms, so oft gleiten Toene weiter */
-#define ASK_SECS 2              /* so lange auf die Antwort warten */
-#define ESC_MS 150              /* danach war es die Taste ESC allein */
+#define OBUF 512                /* one QIO carries this much at most */
+#define TONE_MAX 200            /* length of a sound sequence */
+#define SLICE 20                /* ms between the steps of a glide */
+#define ASK_SECS 2              /* wait this long for the answer */
+#define ESC_MS 150              /* after that it was just the ESC key */
 
 static int mode = ST_NOTERM;
 static int is_open = 0;
@@ -77,7 +77,7 @@ static void term_restore(void)
 {
 }
 
-/* NOFORMAT: der Treiber soll weder Spalten zaehlen noch umbrechen */
+/* NOFORMAT: the driver must neither count columns nor wrap lines */
 static void term_write(char *buf, int len)
 {
     unsigned short iosb[4];
@@ -86,8 +86,8 @@ static void term_write(char *buf, int len)
                    buf, len, 0, 0, 0, 0);
 }
 
-/* Ueber DECnet sammelt VMS die Ausgabe, bis ein Paket voll ist. Die
-   Frage nach dem Tastaturpuffer schickt sie sofort ab. */
+/* Over DECnet, VMS collects output until a packet is full. Asking for
+   the type-ahead count makes it send the output at once. */
 static void term_push(void)
 {
     unsigned short iosb[4];
@@ -97,7 +97,7 @@ static void term_push(void)
                    count, 8, 0, 0, 0, 0);
 }
 
-/* Ein Zeichen, -1 = in secs Sekunden kam keins */
+/* One character, -1 = none arrived within secs seconds */
 static int term_read(int secs)
 {
     unsigned short iosb[4];
@@ -105,7 +105,7 @@ static int term_read(int secs)
     char ch;
     int status;
 
-    noterm[0] = 0;              /* kein Zeichen beendet das Lesen */
+    noterm[0] = 0;              /* no character terminates the read */
     noterm[1] = 0;
     ch = 0;
     iosb[1] = 0;
@@ -129,7 +129,7 @@ long st_ms(void)
 {
     static int first = 1;
     static unsigned int start[2];
-    unsigned int now[2];        /* 64 Bit in Schritten von 100 ns */
+    unsigned int now[2];        /* 64 bits in steps of 100 ns */
 
     (void)sys$gettim(now);
     if (first) {
@@ -217,7 +217,7 @@ long st_ms(void)
 }
 #endif
 
-/* Gesammelt ausgeben, jedes QIO kostet Zeit */
+/* Collect the output, every QIO takes time */
 static char obuf[OBUF];
 static int olen = 0;
 
@@ -241,12 +241,12 @@ static void out_str(char *s)
         out_char(*s++);
 }
 
-/* ---- Oeffnen und Schliessen ---- */
+/* ---- Opening and closing ---- */
 
 static void on_break(int sig)
 {
     (void)sig;
-    signal(SIGINT, on_break);   /* VMS setzt den Handler zurueck */
+    signal(SIGINT, on_break);   /* VMS resets the handler */
     broken = 1;
 }
 
@@ -255,7 +255,7 @@ int st_break(void)
     return broken;
 }
 
-/* SIDTERM beantwortet ESC [ c mit ESC [ ? 62;1;6 c */
+/* SIDTERM answers ESC [ c with ESC [ ? 62;1;6 c */
 static int ask_sidterm(void)
 {
     static char answer[] = "\033[?62;1;6c";
@@ -275,11 +275,11 @@ static int ask_sidterm(void)
         else if (n > 0 && c == answer[n])
             n++;
         else if (n > 2 && c == 'c')
-            return 0;           /* ein anderes Terminal */
+            return 0;           /* some other terminal */
         else if (n <= 2 || !((c >= '0' && c <= '9') || c == ';'))
-            n = 0;              /* eine Taste, keine Antwort */
+            n = 0;              /* a key, not an answer */
         else
-            n = 3;              /* andere Kennung, bis zum c lesen */
+            n = 3;              /* other identification, read up to c */
         if (n > 0 && answer[n] == 0)
             return 1;
     }
@@ -291,6 +291,7 @@ static int want_sound(void)
     char *s;
 
     s = getenv("SIDLIB_SOUND");
+    /* NO or NEIN, YES or JA */
     if (s != NULL && (*s == 'N' || *s == 'n'))
         return 0;
     if (s != NULL && (*s == 'J' || *s == 'j' || *s == 'Y' || *s == 'y'))
@@ -316,7 +317,7 @@ int st_open(void)
     hooked = 1;
     if (want_sound())
         mode = ST_SOUND;
-    out_str("\033[?25l\033[?7l");       /* Cursor aus, kein Umbruch */
+    out_str("\033[?25l\033[?7l");       /* cursor off, no wrapping */
     st_clear();
     st_redraw();
     sid_quiet();
@@ -336,12 +337,12 @@ void st_close(void)
     mode = ST_NOTERM;
 }
 
-/* ---- Bildschirm: want ist das neue Bild, have das auf dem Schirm ---- */
+/* ---- Screen: want is the new picture, have the one being shown ---- */
 
 static unsigned char want_c[ST_ROWS][ST_COLS], want_a[ST_ROWS][ST_COLS];
 static unsigned char have_c[ST_ROWS][ST_COLS], have_a[ST_ROWS][ST_COLS];
 static int redraw = 1;
-static int cur_a = 0;           /* gerade eingestelltes Attribut */
+static int cur_a = 0;           /* attribute currently set */
 
 void st_clear(void)
 {
@@ -406,7 +407,7 @@ void st_show(void)
 
     if (!is_open)
         return;
-    sid_flush();                /* der Ton gehoert zum neuen Bild */
+    sid_flush();                /* the sound belongs to the new picture */
     if (redraw) {
         redraw = 0;
         out_str("\033(B\033[0m\033[2J");
@@ -414,12 +415,12 @@ void st_show(void)
         memset((char *)have_c, ' ', sizeof(have_c));
         memset((char *)have_a, 0, sizeof(have_a));
     }
-    cx = cy = -1;               /* Cursor steht irgendwo */
+    cx = cy = -1;               /* cursor position unknown */
     for (y = 0; y < ST_ROWS; y++)
         for (x = 0; x < ST_COLS; x++) {
             if (SAME(y, x))
                 continue;
-            /* kleine Luecken gleich mitschreiben, das ist kuerzer */
+            /* write small gaps as well, that is shorter */
             if (cy == y && x - cx <= 4) {
                 for (i = cx; i < x && want_a[y][i] == cur_a; i++)
                     ;
@@ -444,13 +445,13 @@ void st_show(void)
     }
 }
 
-/* ---- Tasten ---- */
+/* ---- Keys ---- */
 
-/* Pfeiltasten schicken ESC [ A oder ESC O A, evtl. auf mehrere Pakete
-   verteilt. Andere Folgen, etwa F-Tasten, werden ueberlesen. */
+/* Arrow keys send ESC [ A or ESC O A, possibly split over several packets.
+   Other sequences, such as function keys, are skipped. */
 int st_key(void)
 {
-    static int state = 0;       /* 1 nach ESC, 2 in der Folge */
+    static int state = 0;       /* 1 after ESC, 2 in the sequence */
     static long since = 0;
     int c;
 
@@ -474,7 +475,7 @@ int st_key(void)
                 return c;
         } else if (state == 2) {
             if (c < '@')
-                continue;       /* Ziffern und ; */
+                continue;       /* digits and ; */
             state = 0;
             if (c >= 'A' && c <= 'D')
                 return ST_UP + c - 'A';
@@ -487,12 +488,12 @@ int st_key(void)
 /* ---- SID ---- */
 
 static char tone[TONE_MAX + 16];
-static int tone_len = 0;        /* 0 = keine Folge begonnen */
-static long tone_ms = 0;        /* Zeitpunkt der begonnenen Folge */
-static int reg[25];             /* was das Terminal zuletzt bekam */
+static int tone_len = 0;        /* 0 = no sequence started */
+static long tone_ms = 0;        /* time of the sequence started */
+static int reg[25];             /* what the terminal got last */
 
 static struct {
-    struct sid_step *step;      /* NULL = nichts spielt */
+    struct sid_step *step;      /* NULL = nothing is playing */
     long start;
 } play[3];
 
@@ -500,7 +501,7 @@ void sid_flush(void)
 {
     if (tone_len == 0)
         return;
-    out_flush();                /* Reihenfolge wahren */
+    out_flush();                /* keep the order */
     strcpy(tone + tone_len, "\033\\");
     term_write(tone, tone_len + 2);
     tone_len = 0;
@@ -514,7 +515,7 @@ void sid_poke(int r, int value)
     if (mode != ST_SOUND || r < 0 || r > 24)
         return;
     value &= 255;
-    /* Gleiche Werte aendern nur bei den Tasten-Registern etwas */
+    /* Repeated values matter only for the control registers */
     if (reg[r] == value && r != 4 && r != 11 && r != 18)
         return;
     reg[r] = value;
@@ -530,7 +531,7 @@ void sid_poke(int r, int value)
     tone_len += 4;
 }
 
-/* Erstes Register einer Stimme, -1 = gibt es nicht */
+/* First register of a voice, -1 = no such voice */
 static int voice_base(int voice)
 {
     return voice >= 1 && voice <= 3 ? (voice - 1) * 7 : -1;
@@ -576,7 +577,7 @@ void sid_pulse(int voice, int width)
     sid_poke(b + 3, width >> 8 & 15);
 }
 
-/* cutoff 0 bis 2047, voices: 1, 2 und 4 fuer Stimme 1, 2 und 3 */
+/* cutoff 0 to 2047, voices: 1, 2 and 4 for voice 1, 2 and 3 */
 void sid_filter(int cutoff, int resonance, int voices, int fmode)
 {
     sid_poke(21, cutoff & 7);
@@ -589,7 +590,7 @@ static void gate_on(int b, int hz, int wave)
 {
     set_hz(b, (long)hz);
     if (reg[b + 4] & 1)
-        sid_poke(b + 4, reg[b + 4] & 254);      /* neu anschlagen */
+        sid_poke(b + 4, reg[b + 4] & 254);      /* strike again */
     sid_poke(b + 4, (wave & 0xF0) | 1);
 }
 
@@ -650,7 +651,7 @@ int sid_busy(int voice)
     return voice_base(voice) >= 0 && play[voice - 1].step != NULL;
 }
 
-/* Laufende Tonfolgen weiterspielen */
+/* Continue the sequences being played */
 static void sid_update(void)
 {
     struct sid_step *s;
@@ -690,7 +691,7 @@ void sid_quiet(void)
     term_push();
 }
 
-/* ---- Takt ---- */
+/* ---- Timing ---- */
 
 void st_frame(int ms)
 {
@@ -700,7 +701,7 @@ void st_frame(int ms)
     now = st_ms();
     next += ms;
     if (next < now || next > now + ms)
-        next = now + (next < now ? 0 : ms);     /* zu spaet: nicht aufholen */
+        next = now + (next < now ? 0 : ms);     /* late: don't catch up */
     for (;;) {
         sid_update();
         rest = next - st_ms();

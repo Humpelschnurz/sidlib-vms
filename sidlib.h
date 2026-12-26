@@ -1,17 +1,17 @@
 /*
- * SIDLIB.H - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
+ * SIDLIB.H - screen, keys and SID sound for C programs running in SIDTERM
  *
- * Copyright (c) 2026 Humpelschnurz, MIT-Lizenz, siehe SIDLIB.TXT
+ * Copyright (c) 2026 Humpelschnurz, MIT License, see SIDLIB.TXT
  */
 #ifndef SIDLIB_H
 #define SIDLIB_H
 
-/* ---- Bildschirm: 80 x 24, x = 0 bis 79, y = 0 bis 23 ---- */
+/* ---- Screen: 80 x 24, x = 0 to 79, y = 0 to 23 ---- */
 
 #define ST_COLS 80
 #define ST_ROWS 24
 
-/* Farben (nur Terminals mit Farbe) und Attribute, mit | verbinden */
+/* Colors (color terminals only) and attributes, combine them with | */
 #define ST_NORMAL   0
 #define ST_RED      1
 #define ST_GREEN    2
@@ -24,23 +24,23 @@
 #define ST_UNDER    16
 #define ST_BLINK    32
 #define ST_REVERSE  64
-#define ST_GRAPH    128         /* Grafikzeichen des VT100, "q" = Strich */
+#define ST_GRAPH    128         /* VT100 line drawing, "q" = line */
 
-/* Ergebnis von st_open */
-#define ST_NOTERM   0           /* kein Terminal, nichts wird ausgegeben */
-#define ST_SILENT   1           /* Terminal ohne Ton */
-#define ST_SOUND    2           /* SIDTERM, der Ton laeuft */
+/* Result of st_open */
+#define ST_NOTERM   0           /* no terminal, nothing will be shown */
+#define ST_SILENT   1           /* terminal without sound */
+#define ST_SOUND    2           /* SIDTERM, sound is on */
 
 int  st_open(void);
-void st_close(void);            /* geschieht beim Programmende von selbst */
-int  st_break(void);            /* 1 = CTRL/C wurde gedrueckt */
+void st_close(void);            /* happens by itself at program exit */
+int  st_break(void);            /* 1 = CTRL/C was pressed */
 
 void st_clear(void);
 void st_put(int x, int y, char *text, int attr);
-void st_show(void);             /* erst das zeigt die Aenderungen */
-void st_redraw(void);           /* das naechste st_show malt alles neu */
+void st_show(void);             /* only this shows the changes */
+void st_redraw(void);           /* the next st_show repaints everything */
 
-/* ---- Tasten ---- */
+/* ---- Keys ---- */
 
 #define ST_NOKEY    (-1)
 #define ST_UP       256
@@ -48,14 +48,14 @@ void st_redraw(void);           /* das naechste st_show malt alles neu */
 #define ST_RIGHT    258
 #define ST_LEFT     259
 
-int  st_key(void);              /* wartet nie */
+int  st_key(void);              /* never waits */
 
-/* ---- Zeit ---- */
+/* ---- Time ---- */
 
-long st_ms(void);               /* seit st_open, in Schritten von 10 */
-void st_frame(int ms);          /* wartet auf den naechsten Takt */
+long st_ms(void);               /* since st_open, in steps of 10 */
+void st_frame(int ms);          /* waits for the next frame */
 
-/* ---- SID: Stimmen 1 bis 3 ---- */
+/* ---- SID: voices 1 to 3 ---- */
 
 #define SID_TRIANGLE 16
 #define SID_SAWTOOTH 32
@@ -66,8 +66,8 @@ void st_frame(int ms);          /* wartet auf den naechsten Takt */
 #define SID_BANDPASS 32
 #define SID_HIGHPASS 64
 
-/* Ein Schritt einer Tonfolge: ms lang von hz nach hz2 gleiten.
-   hz = 0 ist eine Pause, ms = 0 beendet die Folge. */
+/* One step of a sequence: glide from hz to hz2 for ms milliseconds.
+   hz2 = 0 holds the note, hz = 0 is a rest, ms = 0 ends the sequence. */
 struct sid_step {
     int ms;
     int hz;
@@ -75,16 +75,16 @@ struct sid_step {
     int wave;
 };
 
-void sid_poke(int reg, int value);      /* Register 0 bis 24 */
-void sid_volume(int volume);            /* 0 bis 15 */
+void sid_poke(int reg, int value);      /* registers 0 to 24 */
+void sid_volume(int volume);            /* 0 to 15 */
 void sid_env(int voice, int attack, int decay, int sustain, int release);
-void sid_pulse(int voice, int width);   /* 0 bis 4095, 2048 = Rechteck */
+void sid_pulse(int voice, int width);   /* 0 to 4095, 2048 = square */
 void sid_filter(int cutoff, int resonance, int voices, int mode);
 void sid_on(int voice, int hz, int wave);
 void sid_off(int voice);
-void sid_play(int voice, struct sid_step *steps);  /* laeuft nebenher */
+void sid_play(int voice, struct sid_step *steps);  /* in the background */
 int  sid_busy(int voice);
-void sid_quiet(void);                   /* alles aus, Register auf 0 */
-void sid_flush(void);                   /* sofort abschicken */
+void sid_quiet(void);                   /* all off, registers to 0 */
+void sid_flush(void);                   /* send at once */
 
 #endif

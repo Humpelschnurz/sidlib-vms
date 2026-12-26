@@ -1,103 +1,102 @@
-SIDLIB 1 - Bildschirm, Tasten und SID-Ton fuer C-Programme an SIDTERM
-====================================================================
+SIDLIB 2 - screen, keys and SID sound for C programs running in SIDTERM
+======================================================================
+Deutsche Anleitung: LIESMICH.TXT
 
-INSTALLIEREN
-  $ @SIDLIB_1               prueft die Datei, legt die Quellen an, baut
-  $ RUN QUALLEN             das Spiel Quallenalarm
-  $ RUN TON                 kleines Beispiel, eine Orgel
-  Neu bauen: @SIDBUILD, wahlweise mit VAXC oder DECC dahinter.
+INSTALLING
+  $ @SIDLIB_2               checks the file, creates the sources, builds
+  $ RUN JELLYFISH           the game Jellyfish Alarm
+  $ RUN ORGAN               a small example, an organ
+  To build again: @SIDBUILD, add VAXC or DECC to choose the compiler.
 
-  Den Ton gibt es nur ueber SIDTERM ab 0.9. An anderen Terminals ab VT100
-  laeuft alles ohne Ton. Das Spiel schickt rund 5000 Zeichen je Sekunde,
-  fuer eine serielle Leitung mit 9600 Baud ist das zu viel.
+  Sound needs SIDTERM 0.9 or later. On other terminals from VT100 upwards
+  everything runs without sound. The game sends about 5000 characters per
+  second, too many for a serial line at 9600 baud.
 
-EIGENE PROGRAMME
+YOUR OWN PROGRAMS
   #include "sidlib.h"
-  $ CC/DECC/PREFIX=ALL MEINS
-  $ LINK MEINS,SIDLIB/LIBRARY
-  Falls der Linker DECC$-Namen vermisst: ,SIDDECC.OPT/OPTIONS anhaengen.
-  Mit VAX C gehoert ,SIDVAXC.OPT/OPTIONS dahinter.
+  $ CC/DECC/PREFIX=ALL MYPROG
+  $ LINK MYPROG,SIDLIB/LIBRARY
+  If the linker misses DECC$ names: append ,SIDDECC.OPT/OPTIONS.
+  With VAX C append ,SIDVAXC.OPT/OPTIONS.
 
-GRUNDGERUEST
+BASIC STRUCTURE
   st_open();
   for (;;) {
-      c = st_key();                     Taste oder ST_NOKEY
+      c = st_key();                     key or ST_NOKEY
       if (st_break() || c == 'q')
           break;
-      st_clear();                       Bild jedes Mal ganz aufbauen
+      st_clear();                       draw the whole picture each time
       st_put(x, y, "Text", ST_RED);
-      st_show();                        schickt nur, was sich aenderte
-      st_frame(50);                     wartet, 20 Bilder je Sekunde
+      st_show();                        sends only what has changed
+      st_frame(50);                     waits, 20 frames per second
   }
   st_close();
 
-BILDSCHIRM (80 x 24, x und y ab 0)
-  st_open()        ST_NOTERM kein Terminal, ST_SILENT ohne Ton,
-                   ST_SOUND SIDTERM mit Ton
-  st_close()       stellt das Terminal zurueck; laeuft auch bei exit()
-  st_clear()       leert das neue Bild
-  st_put(x, y, text, attribut)
-                   Attribute mit | verbinden: ST_RED bis ST_WHITE,
+SCREEN (80 x 24, x and y start at 0)
+  st_open()        ST_NOTERM no terminal, ST_SILENT no sound,
+                   ST_SOUND SIDTERM with sound
+  st_close()       restores the terminal; also runs on exit()
+  st_clear()       empties the new picture
+  st_put(x, y, text, attribute)
+                   Combine attributes with |: ST_RED to ST_WHITE,
                    ST_BOLD ST_UNDER ST_BLINK ST_REVERSE ST_GRAPH
-                   (Grafikzeichen des VT100). Was ueber den Rand geht,
-                   wird abgeschnitten.
-  st_show()        zeigt das neue Bild und schickt es sofort ab
-  st_redraw()      das naechste st_show malt alles neu
+                   (VT100 line drawing). Text beyond the edge is cut off.
+  st_show()        shows the new picture and sends it at once
+  st_redraw()      the next st_show repaints everything
 
-TASTEN UND ZEIT
-  st_key()         Zeichen, ST_UP ST_DOWN ST_LEFT ST_RIGHT oder ST_NOKEY.
-                   Wartet nie. Ein Terminal meldet nicht, wann eine Taste
-                   losgelassen wird.
-  st_break()       1, sobald CTRL/C gedrueckt wurde
-  st_ms()          Millisekunden seit st_open, in Schritten von 10
-  st_frame(ms)     wartet auf den naechsten Takt. Waehrenddessen laufen
-                   die Tonfolgen von sid_play weiter, also regelmaessig
-                   aufrufen.
+KEYS AND TIME
+  st_key()         a character, ST_UP ST_DOWN ST_LEFT ST_RIGHT or ST_NOKEY.
+                   Never waits. A terminal does not report when a key is
+                   released.
+  st_break()       1 once CTRL/C was pressed
+  st_ms()          milliseconds since st_open, in steps of 10
+  st_frame(ms)     waits for the next frame. Meanwhile the sequences of
+                   sid_play continue, so call it regularly.
 
-TON (Stimme 1 bis 3)
-  sid_volume(0 bis 15)              zuerst aufrufen, sonst bleibt es still
-  sid_env(stimme, a, d, s, r)       Huellkurve, je 0 bis 15
-  sid_pulse(stimme, 0 bis 4095)     Pulsbreite, noetig fuer SID_PULSE
-  sid_on(stimme, hz, welle)         SID_TRIANGLE SID_SAWTOOTH SID_PULSE
+SOUND (voices 1 to 3)
+  sid_volume(0 to 15)               call this first, else it stays silent
+  sid_env(voice, a, d, s, r)        envelope, 0 to 15 each
+  sid_pulse(voice, 0 to 4095)       pulse width, needed for SID_PULSE
+  sid_on(voice, hz, wave)           SID_TRIANGLE SID_SAWTOOTH SID_PULSE
                                     SID_NOISE
-  sid_off(stimme)
-  sid_play(stimme, folge)           spielt eine Folge nebenher ab
-  sid_busy(stimme)                  1, solange die Folge laeuft
-  sid_filter(grenze, resonanz, stimmen, art)
-                                    grenze 0 bis 2047; stimmen 1, 2, 4
-                                    addieren; SID_LOWPASS SID_BANDPASS
+  sid_off(voice)
+  sid_play(voice, sequence)         plays a sequence in the background
+  sid_busy(voice)                   1 while the sequence is playing
+  sid_filter(cutoff, resonance, voices, mode)
+                                    cutoff 0 to 2047; add up 1, 2, 4 for
+                                    the voices; SID_LOWPASS SID_BANDPASS
                                     SID_HIGHPASS
-  sid_poke(register, wert)          direkt, Register 0 bis 24
-  sid_quiet()                       Stille, alle Register auf 0
-  sid_flush()                       sofort abschicken, sonst machen das
-                                    st_show und st_frame
+  sid_poke(register, value)         direct access, registers 0 to 24
+  sid_quiet()                       silence, all registers to 0
+  sid_flush()                       sends at once, otherwise st_show and
+                                    st_frame do that
 
-  Eine Tonfolge, hier ein fallender Ton und danach eine Pause:
+  A sequence, here a falling tone followed by a rest:
      static struct sid_step laser[] = {
-         { 110, 1500, 420, SID_SAWTOOTH },    ms, von Hz, nach Hz, Welle
-         {  50,    0,   0, 0 },               Hz = 0 ist eine Pause
-         {   0,    0,   0, 0 }                Ende
+         { 110, 1500, 420, SID_SAWTOOTH },    ms, from Hz, to Hz, wave
+         {  50,    0,   0, 0 },               Hz = 0 is a rest
+         {   0,    0,   0, 0 }                end
      };
      sid_play(1, laser);
 
-  st_open fragt das Terminal nach seinem Typ und schickt Ton nur, wenn
-  SIDTERM antwortet. Das laesst sich vor RUN festlegen:
-     $ DEFINE SIDLIB_SOUND NEIN     nie
-     $ DEFINE SIDLIB_SOUND JA       immer, ohne zu fragen
+  st_open asks the terminal for its type and sends sound only if SIDTERM
+  answers. To decide this yourself, before RUN:
+     $ DEFINE SIDLIB_SOUND NO       never
+     $ DEFINE SIDLIB_SOUND YES      always, without asking
 
-QUALLENALARM
-  Quallen treiben in Ketten, Ringen und Vorhaengen herab. Faellt eine auf
-  das Riff oder trifft etwas das Boot, ist ein Boot verloren.
-  Pfeil links/rechts oder A/D   fahren, bis eine andere Taste kommt
-  Pfeil runter oder S           anhalten
-  Leertaste oder Pfeil hoch     schiessen
-  X                             Schallstoss: draengt alle zurueck, einmal
-                                je Welle
-  P Pause, R Bild neu malen, Q Ende
-  Die Flaschenpost oben bringt 100 Punkte und 12 Sekunden Doppelschuss.
-  Alle 2500 Punkte gibt es ein Boot dazu.
+JELLYFISH ALARM
+  Jellyfish drift down in chains, rings and curtains. If one reaches the
+  reef or something hits your boat, that boat is lost.
+  Left/right arrow or A/D       move until another key is pressed
+  Down arrow or S               stop
+  Space or up arrow             shoot
+  X                             sonic blast: pushes all of them back, once
+                                per wave
+  P pause, R repaint, Q quit
+  The message in a bottle at the top gives 100 points and 12 seconds of
+  double shots. Every 2500 points earn another boat.
 
-LIZENZ
+LICENSE
   MIT License
 
   Copyright (c) 2026 Humpelschnurz

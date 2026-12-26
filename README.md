@@ -7,33 +7,32 @@ in the terminal data and is played by the PC.
 
 Two examples are included:
 
-- **Quallenalarm** ("jellyfish alarm"), an arcade game with 20 frames per
-  second: space jellyfish drift down towards the reef.
-- **TON**, the smallest example: the keyboard as an organ.
+- **Jellyfish Alarm**, an arcade game with 20 frames per second: space
+  jellyfish drift down towards the reef.
+- **ORGAN**, the smallest example: the keyboard as an organ.
 
 [Deutsche Fassung](LIESMICH.md)
 
 ## Status
 
-Tested on a VAX with VMS 5.5-2H4 and DEC C: builds without messages, the game
-keeps its 20 frames per second, sound works through SIDTERM. **VAX C has not
-been tested yet**, neither has Alpha; the build procedure contains a branch for
-both.
+Version 1 was tested on a VAX with VMS 5.5-2H4 and DEC C: builds without
+messages, the game keeps its 20 frames per second, sound works through SIDTERM.
+**VAX C has not been tested yet**, neither has Alpha; the build procedure
+contains a branch for both. Version 2 translates all texts and comments into
+English and renames the examples; the program logic is unchanged.
 
 Sound needs SIDTERM 0.9 or later. On any other terminal from VT100 upwards
 everything runs silently. The game sends about 5000 characters per second, too
 many for a serial line at 9600 baud.
 
-The programs, the comments and the messages are in German.
-
 ## Installing on VMS
 
-Copy [`SIDLIB_1.COM`](SIDLIB_1.COM) to the VAX as a text file. It contains all
+Copy [`SIDLIB_2.COM`](SIDLIB_2.COM) to the VAX as a text file. It contains all
 sources, checks itself for transfer errors and then builds:
 
-    $ @SIDLIB_1             ! add VAXC or DECC to choose the compiler
-    $ RUN QUALLEN
-    $ RUN TON
+    $ @SIDLIB_2             ! add VAXC or DECC to choose the compiler
+    $ RUN JELLYFISH
+    $ RUN ORGAN
 
 `@SIDBUILD` builds again later.
 
@@ -117,10 +116,10 @@ int main(void)
 `st_open` asks the terminal for its type and sends sound only if SIDTERM
 answers. To decide this yourself, before `RUN`:
 
-    $ DEFINE SIDLIB_SOUND NEIN     ! never
-    $ DEFINE SIDLIB_SOUND JA       ! always, without asking
+    $ DEFINE SIDLIB_SOUND NO       ! never
+    $ DEFINE SIDLIB_SOUND YES      ! always, without asking
 
-## Playing Quallenalarm
+## Playing Jellyfish Alarm
 
 You lose a boat when a jellyfish reaches the reef or something hits you.
 
@@ -139,12 +138,12 @@ double shots. Every 2500 points earn another boat.
 
 | File | Contents |
 |---|---|
-| `SIDLIB_1.COM` | ready-made installation file, generated from the sources |
+| `SIDLIB_2.COM` | ready-made installation file, generated from the sources |
 | `sidlib.h`, `sidlib.c` | the library |
-| `quallen.c`, `ton.c` | the examples |
-| `sidlib.txt` | German manual, part of the installation file |
+| `jellyfish.c`, `organ.c` | the examples |
+| `sidlib.txt`, `liesmich.txt` | manual in English and German, part of the installation file |
 | `sidbuild.com`, `*.opt` | build procedure and linker options for VMS |
-| `mkinstall.py` | `python3 mkinstall.py 2` creates `SIDLIB_2.COM` |
+| `mkinstall.py` | `python3 mkinstall.py 3` creates `SIDLIB_3.COM` |
 | `makefile` | builds the examples on Linux, for testing |
 | `tests/bot.py` | plays the game in a pseudo terminal on Linux |
 | `tests/tempo.c` | measures the frame rate, also on VMS |

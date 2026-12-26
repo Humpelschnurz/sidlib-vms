@@ -1,11 +1,11 @@
-/* TEMPO.C - misst, wie viele Bilder je Sekunde Quallenalarm schafft */
-#define main quallen_main
-#include "quallen.c"
+/* TEMPO.C - measures how many frames per second Jellyfish Alarm reaches */
+#define main game_main
+#include "jellyfish.c"
 #undef main
 
 static long worst;
 
-/* n Bilder von selbst spielen, Takt ms. Liefert die Dauer. */
+/* Play n frames automatically, ms per frame. Returns the time taken. */
 static long run(int n, int ms)
 {
     long start, last, now;
@@ -63,10 +63,10 @@ int main(void)
     c = run(400, FRAME);
     cw = worst;
     st_close();
-    printf("TON %d\n", s);
-    printf("TAKT 50, WELLE 1: 400 BILDER %ld MS, LAENGSTES %ld\n", a, aw);
-    printf("OHNE TAKT:        200 BILDER %ld MS, LAENGSTES %ld\n", b, bw);
-    printf("TAKT 50, WELLE 4: 400 BILDER %ld MS, LAENGSTES %ld\n", c, cw);
-    printf("MESSUNG ENDE\n");
+    printf("SOUND %d\n", s);
+    printf("50 MS, WAVE 1: 400 FRAMES %ld MS, LONGEST %ld\n", a, aw);
+    printf("NO WAITING:    200 FRAMES %ld MS, LONGEST %ld\n", b, bw);
+    printf("50 MS, WAVE 4: 400 FRAMES %ld MS, LONGEST %ld\n", c, cw);
+    printf("END OF TEST\n");
     return 1;
 }
