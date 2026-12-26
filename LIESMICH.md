@@ -5,19 +5,27 @@ Eine kleine C-Bibliothek für Programme unter VAX/VMS, die im DECnet-Terminal
 Bildschirm, Tasten, Takt und Ton des SID 6581. Der Ton geht als unsichtbare
 Steuerfolge durch die Terminalleitung, der PC spielt ihn ab.
 
-Zwei Beispiele liegen dabei:
+Vier Beispiele liegen dabei:
 
 - **Jellyfish Alarm** (Quallenalarm), ein Reaktionsspiel mit 20 Bildern je Sekunde:
   Weltraumquallen treiben auf das Riff zu.
+- **Fog Fleet** (Nebelflotte), das alte Spiel mit Papier und Bleistift für
+  zwei: Jeder sitzt an einem Terminal derselben VAX und sucht die Flotte des
+  anderen im Nebel. Über DECnet geht das auch zwischen zwei Knoten.
+- **Sinking Pearls** (Sinkende Perlen), vier in einer Reihe für zwei, mit derselben
+  Verbindung.
 - **ORGAN**, das kleinste Beispiel: die Tastatur als Orgel.
 
 [English version](README.md)
 
 ## Stand
 
-Getestet auf einer VAX mit VMS 5.5-2H4 und DEC C: Der Bau läuft ohne Meldungen
-durch, beide Beispiele laufen mit Ton über SIDTERM. Die 20 Bilder je Sekunde
-hielt das Spiel in Fassung 1; Fassung 2 ändert nur Texte, Kommentare und Namen.
+Fassung 4 ist auf einer VAX mit VMS 5.5-2H4 und DEC C ohne Meldungen gebaut.
+Zwei Sitzungen haben über SIDTERM ganze Gefechte Fog Fleet gespielt, nur mit den
+Rechten `TMPMBX` und `NETMBX`: auf einem Knoten und über DECnet zwischen dieser
+VAX und einer simulierten (SIMH) mit OpenVMS 7.3. Dort liefen die unter 5.5-2H4
+gebauten Programme unverändert. Zwei verschiedene Benutzer auf einem Knoten sind
+noch nicht erprobt. Die 20 Bilder je Sekunde hielt Jellyfish Alarm in Fassung 1.
 **Mit VAX C ist es noch nicht getestet**, auf Alpha ebenfalls nicht; die
 Bauprozedur sieht beides vor.
 
@@ -27,25 +35,29 @@ mit 9600 Baud ist das zu viel.
 
 ## Installieren unter VMS
 
-[`SIDLIB_2.COM`](SIDLIB_2.COM) als Textdatei auf die VAX kopieren. Die Datei
+[`SIDLIB_5.COM`](SIDLIB_5.COM) als Textdatei auf die VAX kopieren. Die Datei
 enthält alle Quellen, prüft sich selbst auf Übertragungsfehler und baut dann:
 
-    $ @SIDLIB_2             ! wahlweise mit VAXC oder DECC dahinter
+    $ @SIDLIB_5             ! wahlweise mit VAXC oder DECC dahinter
     $ RUN JELLYFISH
+    $ RUN FOGFLEET          ! zu zweit, jeder an einem Terminal
+    $ RUN PEARLS            ! ebenso
     $ RUN ORGAN
 
 Später neu bauen: `@SIDBUILD`
 
 ## Anleitung
 
-Alle Aufrufe, ein Grundgerüst für eigene Programme und die Tasten des Spiels
+Alle Aufrufe, ein Grundgerüst für eigene Programme und die Tasten der Spiele
 stehen in [liesmich.txt](liesmich.txt). Die Installationsdatei legt sie auch
 auf der VAX an, dazu die englische Fassung `SIDLIB.TXT`.
 
 ## Aus den Quellen
 
-- `python3 mkinstall.py 3` erzeugt `SIDLIB_3.COM` aus den Quellen.
+- `python3 mkinstall.py 6` erzeugt `SIDLIB_6.COM` aus den Quellen.
 - `make` baut die Beispiele zum Testen unter Linux.
+- `tests/duel.py` und `tests/dive.py` lassen zwei Spieler unter Linux gegeneinander
+  antreten.
 - `tests/bot.py` spielt das Spiel unter Linux in einem Pseudoterminal,
   `tests/tempo.c` misst die Bilder je Sekunde, auch unter VMS.
 
