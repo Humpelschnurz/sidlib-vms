@@ -33,7 +33,21 @@ Ton gibt es ab SIDTERM 0.9. An anderen Terminals ab VT100 läuft alles ohne
 Ton. Das Spiel schickt rund 5000 Zeichen je Sekunde, für eine serielle Leitung
 mit 9600 Baud ist das zu viel.
 
-## Installieren unter VMS
+## Die Spiele ohne Compiler (nur VAX)
+
+Unter [Releases](https://github.com/Humpelschnurz/sidlib-vms/releases) gibt es
+die Spiele fertig gebaut für die VAX. Gebaut sind sie unter VMS 5.5-2H4,
+gelaufen sind sie auch unter OpenVMS VAX 7.3. Sie brauchen die
+Laufzeitbibliothek von DEC C (`DECC$SHR.EXE` und `CMA$TIS_SHR.EXE` in
+`SYS$SHARE`). Ältere VMS-Versionen sind nicht erprobt.
+
+Die ZIP-Datei auf dem PC auspacken, `SIDGAMES_VAX.COM` per FTP im ASCII-Modus in
+ein leeres Verzeichnis auf der VAX kopieren und dort eingeben:
+
+    $ @SIDGAMES_VAX
+    $ RUN JELLYFISH
+
+## Installieren aus den Quellen
 
 [`SIDLIB_5.COM`](SIDLIB_5.COM) als Textdatei auf die VAX kopieren. Die Datei
 enthält alle Quellen, prüft sich selbst auf Übertragungsfehler und baut dann:
@@ -55,6 +69,8 @@ auf der VAX an, dazu die englische Fassung `SIDLIB.TXT`.
 ## Aus den Quellen
 
 - `python3 mkinstall.py 6` erzeugt `SIDLIB_6.COM` aus den Quellen.
+- `python3 mkexe.py VERZEICHNIS` packt die auf der VAX gebauten Programme in die
+  Datei für ein Release.
 - `make` baut die Beispiele zum Testen unter Linux.
 - `tests/duel.py` und `tests/dive.py` lassen zwei Spieler unter Linux gegeneinander
   antreten.

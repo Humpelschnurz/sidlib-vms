@@ -32,7 +32,20 @@ Sound needs SIDTERM 0.9 or later. On any other terminal from VT100 upwards
 everything runs silently. The game sends about 5000 characters per second, too
 many for a serial line at 9600 baud.
 
-## Installing on VMS
+## The games without a compiler (VAX only)
+
+The [releases](https://github.com/Humpelschnurz/sidlib-vms/releases) have the
+ready-made games for VAX. They were built on VMS 5.5-2H4 and also ran on
+OpenVMS VAX 7.3. They need the run-time library of DEC C (`DECC$SHR.EXE` and
+`CMA$TIS_SHR.EXE` in `SYS$SHARE`). Older versions of VMS have not been tried.
+
+Unpack the ZIP file on the PC, copy `SIDGAMES_VAX.COM` to an empty directory on
+the VAX with FTP in ASCII mode and type there:
+
+    $ @SIDGAMES_VAX
+    $ RUN JELLYFISH
+
+## Installing from source
 
 Copy [`SIDLIB_5.COM`](SIDLIB_5.COM) to the VAX as a text file. It contains all
 sources, checks itself for transfer errors and then builds:
@@ -210,6 +223,7 @@ and DECnet between two nodes.
 | `sidlib.txt`, `liesmich.txt` | manual in English and German, part of the installation file |
 | `sidbuild.com`, `*.opt` | build procedure and linker options for VMS |
 | `mkinstall.py` | `python3 mkinstall.py 6` creates `SIDLIB_6.COM` |
+| `mkexe.py` | `python3 mkexe.py DIRECTORY` packs the programs built on the VAX into the file for a release |
 | `makefile` | builds the examples on Linux, for testing |
 | `tests/bot.py` | plays the game in a pseudo terminal on Linux |
 | `tests/duel.py` | lets two players fight Fog Fleet on Linux |

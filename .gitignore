@@ -21,3 +21,6 @@ __pycache__/
 *.wav
 *pass*.txt
 *vax*.txt
+# packed for a release
+/SIDGAMES_VAX.COM
+/*.zip
